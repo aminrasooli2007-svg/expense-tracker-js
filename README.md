@@ -1,20 +1,24 @@
 # ExpenseFlow — Personal Finance Tracker
 
-![ExpenseFlow Screenshot](Exp.png)
+A modern, responsive personal finance application built with React and Supabase. ExpenseFlow enables users to manage income and expenses, organize transactions, monitor their financial balance, and keep their financial records organized through an intuitive dashboard.
 
-**ExpenseFlow** is a modern and responsive personal finance application built with React and Supabase. It helps users manage their income and expenses, organize transactions, monitor their financial balance, and keep their financial records organized through a clean and intuitive dashboard.
+## 🌐 Live Demo
+
+**[Launch ExpenseFlow](https://expense-tracker-p0udn7cdw-amin-rasooli-2007.vercel.app/)**
+
+![ExpenseFlow Screenshot](Exp.png)
 
 ## ✨ Features
 
 ### 🔐 Authentication
-- User registration with email and password 
-- User login and logout
-- Email confirmation through Supabase Auth
+- User registration with email and password
+- Secure login and logout with Supabase Auth
+- Email confirmation
 - Individual user accounts
-- Session management
+- Authentication session management
 
 ### 💰 Transaction Management
-- Add new income and expense transactions
+- Create income and expense transactions
 - Edit existing transactions
 - Delete transactions with confirmation
 - Organize transactions by category
@@ -23,15 +27,15 @@
 
 ### 🔎 Search & Filtering
 - Search transactions by title
-- Filter by transaction type
-- Filter by category
+- Filter transactions by type
+- Filter transactions by category
 - Combine search and filtering options
 
 ### 📊 Financial Dashboard
 - Total income overview
 - Total expenses overview
 - Current balance
-- Transaction summary
+- Transaction summaries
 - Recent transactions
 - Expense category breakdown
 
@@ -43,34 +47,41 @@
 - View notification history
 
 ### 📱 User Experience
-- Responsive interface
-- Mobile-friendly layout
-- Interactive components
-- Confirmation modals
-- Empty states
+- Responsive, mobile-friendly interface
+- Interactive components and confirmation modals
+- Clear empty states
 - Lucide icons
-- Smooth interface interactions
+- Consistent styling and intuitive navigation
 
-### ☁️ Database & Security
+### ☁️ Database & Access Control
 - Supabase authentication
 - PostgreSQL database integration
 - Cloud-based transaction storage
 - Row Level Security (RLS) policies
 - User-specific transaction access
-- Transaction data persists after refreshing the page
+- Persistent transaction data across page refreshes
 
 ## 🛠️ Tech Stack
 
 | Technology | Purpose |
 |---|---|
-| React | User interface |
-| JavaScript | Application logic |
-| Vite | Development server and build tool |
-| CSS | Styling and responsive layouts |
-| Supabase Auth | Authentication and user sessions |
-| Supabase PostgreSQL | Transaction database |
-| Supabase RLS | Database access control |
-| Lucide React | Icons |
+| React | Component-based user interface |
+| JavaScript | Application logic and interactivity |
+| Vite | Development server and build tooling |
+| CSS3 | Styling and responsive layouts |
+| Supabase Auth | Authentication and session management |
+| Supabase PostgreSQL | Persistent transaction storage |
+| PostgreSQL RLS | Database-level access control |
+| Lucide React | Interface icons |
+| Vercel | Deployment and hosting |
+
+## 🏗️ Architecture
+
+ExpenseFlow uses React for the frontend and Supabase as its backend service.
+
+Supabase Auth manages user authentication, while PostgreSQL stores transaction records. Row Level Security policies restrict database operations to records belonging to the authenticated user.
+
+The application communicates with Supabase through its JavaScript client, without requiring a separately hosted custom backend server.
 
 ## 📁 Project Structure
 
@@ -79,22 +90,6 @@ expense-tracker-js/
 ├── public/
 ├── src/
 │   ├── components/
-│   │   ├── CategoryItem.jsx
-│   │   ├── DeleteModal.jsx
-│   │   ├── ExpenseCategories.jsx
-│   │   ├── Login.jsx
-│   │   ├── Notification.jsx
-│   │   ├── NotificationPanel.jsx
-│   │   ├── QuickAdd.jsx
-│   │   ├── RecentTransactions.jsx
-│   │   ├── Settings.jsx
-│   │   ├── Sidebar.jsx
-│   │   ├── SummaryCard.jsx
-│   │   ├── SummaryCards.jsx
-│   │   ├── Topbar.jsx
-│   │   ├── TransactionModal.jsx
-│   │   ├── TransactionRow.jsx
-│   │   └── TransactionToolbar.jsx
 │   ├── lib/
 │   │   └── supabase.js
 │   ├── App.jsx
@@ -111,8 +106,9 @@ expense-tracker-js/
 
 ### Prerequisites
 
-- Node.js and npm
-- A Supabase account
+- Node.js
+- npm
+- A Supabase account and project
 
 ### 1. Clone the Repository
 
@@ -120,7 +116,7 @@ expense-tracker-js/
 git clone https://github.com/aminrasooli2007-svg/expense-tracker-js.git
 ```
 
-### 2. Navigate to the Project
+### 2. Navigate to the Project Directory
 
 ```bash
 cd expense-tracker-js
@@ -132,20 +128,20 @@ cd expense-tracker-js
 npm install
 ```
 
-### 4. Configure Supabase
+### 4. Configure Environment Variables
 
-Create a `.env.local` file in the project root directory and add your Supabase project credentials:
+Create a `.env.local` file in the project root:
 
 ```env
 VITE_SUPABASE_URL=https://YOUR_PROJECT_REF.supabase.co
 VITE_SUPABASE_PUBLISHABLE_KEY=YOUR_SUPABASE_PUBLISHABLE_KEY
 ```
 
-Replace the placeholder values with the URL and publishable key from your Supabase project.
+Replace the placeholders with your own Supabase project URL and publishable key.
 
-Ensure that the `transactions` table and its Row Level Security policies are configured in Supabase.
+Make sure the Supabase `transactions` table and its Row Level Security policies are configured before running the application.
 
-**Security note:** Never expose a Supabase secret key in frontend code or commit private environment files to GitHub. Keep `.env.local` out of version control.
+**Security:** Never place a Supabase secret key in frontend code or commit private environment files to version control. Keep `.env.local` out of Git.
 
 ### 5. Start the Development Server
 
@@ -153,30 +149,30 @@ Ensure that the `transactions` table and its Row Level Security policies are con
 npm run dev
 ```
 
-Open the local URL displayed by Vite in your browser.
+Open the local URL displayed in your terminal.
 
 ## 🗄️ Database
 
-ExpenseFlow uses a PostgreSQL database managed by Supabase.
+ExpenseFlow uses Supabase PostgreSQL to store transaction records.
 
-The `transactions` table stores information such as:
+The `transactions` table includes:
 
-- Transaction ID
-- User ID
-- Title
-- Amount
-- Type
-- Category
-- Date
-- Creation timestamp
+- `id` — unique transaction identifier
+- `user_id` — associated authenticated user
+- `title` — transaction description
+- `amount` — transaction amount
+- `type` — income or expense
+- `category` — transaction category
+- `date` — transaction date
+- `created_at` — record creation timestamp
 
-Row Level Security policies restrict authenticated users to their own transaction records. Users can manage their transactions without accessing another user's records through the normal application flow.
+Row Level Security policies control access to transaction records based on the authenticated user's ID.
 
 ## 📌 Project Status
 
-**Status: Actively Developed**
+**Core Features Implemented**
 
-The core interface, authentication, and transaction management features have been implemented and tested. Further improvements are planned as the project evolves.
+Authentication, transaction management, database integration, and the primary dashboard features have been implemented and tested. Further improvements are planned.
 
 ## 🎯 Future Improvements
 
@@ -184,7 +180,7 @@ The core interface, authentication, and transaction management features have bee
 - Export transactions to CSV
 - Recurring transactions
 - Advanced financial reports
-- Improved account profile management
+- Profile picture uploads and account profile management
 - Cloud synchronization for additional user preferences
 - Additional accessibility and usability improvements
 
@@ -194,8 +190,9 @@ The core interface, authentication, and transaction management features have bee
 
 Frontend Developer | Software Engineering Student
 
-- GitHub: [aminrasooli2007-svg](https://github.com/aminrasooli2007-svg)
+- **GitHub:** [aminrasooli2007-svg](https://github.com/aminrasooli2007-svg)
+- **LinkedIn:** [Amin Rasooli](https://www.linkedin.com/in/amin-rasooli-8325b4408)
 
-## 📄 Purpose
+## 📄 About
 
-ExpenseFlow is a personal project created for learning, portfolio development, and practical experience with React, Supabase, database integration, and authentication.
+ExpenseFlow is a portfolio project built to demonstrate practical skills in React development, authentication, PostgreSQL integration, database access control, and responsive user interface design.

@@ -13,9 +13,9 @@ model User {
   lastName     String
   email        String        @unique
   password     String
-  transactions Transaction[]
   createdAt    DateTime      @default(now())
   updatedAt    DateTime      @updatedAt
+  transactions Transaction[]
 }
 
 model Transaction {
@@ -26,9 +26,9 @@ model Transaction {
   category  String
   date      DateTime
   userId    String
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
   @@index([userId, date])

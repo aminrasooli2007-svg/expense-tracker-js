@@ -4,6 +4,7 @@ import cors from "cors";
 import helmet from "helmet";
 import rateLimit from "express-rate-limit";
 import cookieParser from "cookie-parser";
+import transactionRoutes from "./routes/transaction.routes.js";
 
 import { env } from "./config/env.js";
 import healthRoutes from "./routes/health.routes.js";
@@ -45,6 +46,7 @@ app.get("/", (req, res) => {
 
 app.use("/api", healthRoutes);
 app.use("/api/auth", authRoutes);
+app.use("/api/transactions", transactionRoutes);
 
 app.use((req, res) => {
   res.status(404).json({

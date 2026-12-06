@@ -1,4 +1,7 @@
+
 import { useEffect, useState } from "react";
+
+import { api } from "./lib/api";
 
 import Login from "./components/Login";
 import Notification from "./components/Notification";
@@ -11,118 +14,53 @@ import TransactionModal from "./components/TransactionModal";
 import DeleteModal from "./components/DeleteModal";
 import Settings from "./components/Settings";
 
-const initialTransactions = [
-  {
-    id: 1,
-    title: "Restaurant",
-    category: "Food",
-    date: "2026-09-30",
-    amount: 450,
-    type: "expense",
-  },
-  {
-    id: 2,
-    title: "Freelance Work",
-    category: "Work",
-    date: "2026-09-29",
-    amount: 5000,
-    type: "income",
-  },
-  {
-    id: 3,
-    title: "Internet",
-    category: "Technology",
-    date: "2026-10-03",
-    amount: 800,
-    type: "expense",
-  },
-];
+const normalizeTransaction = (transaction) => ({
+  ...transaction,
+  amount: Number(transaction.amount),
+  date: new Date(transaction.date).toISOString().split("T")[0],
+});
 
 function App() {
-  const [user, setUser] = useState(() => {
-    const savedUser =
-      localStorage.getItem("user");
+  const [user, setUser] = useState(null);
+  const [isAuthLoading, setIsAuthLoading] = useState(true);
 
-    if (savedUser) {
-      return JSON.parse(savedUser);
-    }
+  const [transactions, setTransactions] = useState([]);
+  const [isTransactionsLoading, setIsTransactionsLoading] = useState(false);
 
-    return null;
+  const [notification, setNotification] = useState(null);
+
+  const [notifications, setNotifications] = useState(() => {
+    const savedNotifications = localStorage.getItem("notifications");
+
+    return savedNotifications
+      ? JSON.parse(savedNotifications)
+      : [];
   });
 
-  const [transactions, setTransactions] = useState(() => {
-    const savedTransactions =
-      localStorage.getItem("transactions");
+  const [isNotificationOpen, setIsNotificationOpen] = useState(false);
 
-    if (savedTransactions) {
-      return JSON.parse(savedTransactions);
-    }
-
-    return initialTransactions;
-  });
-
-  const [notification, setNotification] =
-    useState(null);
-
-  const [
-    notifications,
-    setNotifications,
-  ] = useState(() => {
-    const savedNotifications =
-      localStorage.getItem("notifications");
-
-    if (savedNotifications) {
-      return JSON.parse(savedNotifications);
-    }
-
-    return [];
-  });
-
-  const [
-    isNotificationOpen,
-    setIsNotificationOpen,
-  ] = useState(false);
-
-  const [activePage, setActivePage] =
-    useState("dashboard");
+  const [activePage, setActivePage] = useState("dashboard");
 
   const [search, setSearch] = useState("");
-  const [typeFilter, setTypeFilter] =
-    useState("all");
-  const [categoryFilter, setCategoryFilter] =
-    useState("all");
+  const [typeFilter, setTypeFilter] = useState("all");
+  const [categoryFilter, setCategoryFilter] = useState("all");
 
-  const [isModalOpen, setIsModalOpen] =
-    useState(false);
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [editingTransaction, setEditingTransaction] = useState(null);
 
-  const [
-    editingTransaction,
-    setEditingTransaction,
-  ] = useState(null);
-
-  const [
-    isDeleteModalOpen,
-    setIsDeleteModalOpen,
-  ] = useState(false);
-
-  const [
-    deletingTransaction,
-    setDeletingTransaction,
-  ] = useState(null);
+  const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
+  const [deletingTransaction, setDeletingTransaction] = useState(null);
 
   const [formData, setFormData] = useState({
     title: "",
     amount: "",
     type: "expense",
     category: "Food",
-    date: new Date()
-      .toISOString()
-      .split("T")[0],
+    date: new Date().toISOString().split("T")[0],
   });
 
   const [settings, setSettings] = useState(() => {
-    const savedSettings =
-      localStorage.getItem("settings");
+    const savedSettings = localStorage.getItem("settings");
 
     const defaultSettings = {
       name: "",
@@ -130,48 +68,74 @@ function App() {
       theme: "dark",
     };
 
-    if (savedSettings) {
-      return {
-        ...defaultSettings,
-        ...JSON.parse(savedSettings),
-      };
-    }
-
-    return defaultSettings;
+    return savedSettings
+      ? {
+          ...defaultSettings,
+          ...JSON.parse(savedSettings),
+        }
+      : defaultSettings;
   });
 
+  // Check the user's session when the app starts
   useEffect(() => {
-    if (user) {
-      localStorage.setItem(
-        "user",
-        JSON.stringify(user)
-      );
+    const checkAuth = async () => {
+      try {
+        const response = await api.auth.me();
+        setUser(response.data.user);
+      } catch {
+        setUser(null);
+      } finally {
+        setIsAuthLoading(false);
+      }
+    };
+
+    checkAuth();
+  }, []);
+
+  // Load transactions whenever the authenticated user changes
+  useEffect(() => {
+    if (!user) {
+      setTransactions([]);
+      return;
     }
-  }, [user]);
 
-  useEffect(() => {
-    if (user) {
-      setSettings((currentSettings) => ({
-        ...currentSettings,
-        name: user.name,
-      }));
-    }
-  }, [user]);
+    let cancelled = false;
 
-  useEffect(() => {
-    localStorage.setItem(
-      "transactions",
-      JSON.stringify(transactions)
-    );
-  }, [transactions]);
+    const loadTransactions = async () => {
+      try {
+        setIsTransactionsLoading(true);
 
+        const response = await api.transactions.getAll();
+
+        if (!cancelled) {
+          setTransactions(
+            response.data.transactions.map(normalizeTransaction)
+          );
+        }
+      } catch (error) {
+        if (!cancelled) {
+          showNotification(error.message, "error");
+        }
+      } finally {
+        if (!cancelled) {
+          setIsTransactionsLoading(false);
+        }
+      }
+    };
+
+    loadTransactions();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [user?.id]);
+
+  // Save application settings
   useEffect(() => {
-    localStorage.setItem(
-      "settings",
-      JSON.stringify(settings)
-    );
+    localStorage.setItem("settings", JSON.stringify(settings));
   }, [settings]);
 
+  // Save notifications
   useEffect(() => {
     localStorage.setItem(
       "notifications",
@@ -179,6 +143,17 @@ function App() {
     );
   }, [notifications]);
 
+  // Update the user's display name
+  useEffect(() => {
+    if (user) {
+      setSettings((currentSettings) => ({
+        ...currentSettings,
+        name: `${user.firstName} ${user.lastName}`,
+      }));
+    }
+  }, [user]);
+
+  // Apply the selected theme
   useEffect(() => {
     document.body.classList.toggle(
       "light-theme",
@@ -186,24 +161,18 @@ function App() {
     );
   }, [settings.theme]);
 
+  // Automatically close notifications
   useEffect(() => {
-    if (!notification) {
-      return;
-    }
+    if (!notification) return;
 
     const timer = setTimeout(() => {
       setNotification(null);
     }, 3500);
 
-    return () => {
-      clearTimeout(timer);
-    };
+    return () => clearTimeout(timer);
   }, [notification]);
 
-  const showNotification = (
-    message,
-    type = "success"
-  ) => {
+  const showNotification = (message, type = "success") => {
     const newNotification = {
       id: Date.now(),
       message,
@@ -223,46 +192,48 @@ function App() {
     ]);
   };
 
+  // Login
   const handleLogin = (newUser) => {
     setUser(newUser);
-
-    localStorage.setItem(
-      "user",
-      JSON.stringify(newUser)
-    );
-
-    setSettings((currentSettings) => ({
-      ...currentSettings,
-      name: newUser.name,
-    }));
-
-    setActivePage("dashboard");
-
-    showNotification(
-      `Welcome ${newUser.name}! You are logged in.`,
-      "login"
-    );
-  };
-
-  const handleLogout = () => {
-    showNotification(
-      `Goodbye ${settings.name}! You have been logged out.`,
-      "logout"
-    );
-
-    localStorage.removeItem("user");
-
-    setUser(null);
-
     setActivePage("dashboard");
 
     setSearch("");
     setTypeFilter("all");
     setCategoryFilter("all");
 
-    setIsNotificationOpen(false);
+    const fullName = `${newUser.firstName} ${newUser.lastName}`;
+
+    showNotification(
+      `Welcome ${fullName}! You are logged in.`,
+      "login"
+    );
   };
 
+  // Logout
+  const handleLogout = async () => {
+    try {
+      await api.auth.logout();
+
+      setUser(null);
+      setTransactions([]);
+
+      setActivePage("dashboard");
+      setSearch("");
+      setTypeFilter("all");
+      setCategoryFilter("all");
+
+      setIsNotificationOpen(false);
+
+      showNotification(
+        "You have been logged out.",
+        "logout"
+      );
+    } catch (error) {
+      showNotification(error.message, "error");
+    }
+  };
+
+  // Open the add transaction modal
   const openAddModal = () => {
     setEditingTransaction(null);
 
@@ -271,22 +242,19 @@ function App() {
       amount: "",
       type: "expense",
       category: "Food",
-      date: new Date()
-        .toISOString()
-        .split("T")[0],
+      date: new Date().toISOString().split("T")[0],
     });
 
     setIsModalOpen(true);
   };
 
+  // Open the edit transaction modal
   const openEditModal = (id) => {
     const transaction = transactions.find(
       (item) => item.id === id
     );
 
-    if (!transaction) {
-      return;
-    }
+    if (!transaction) return;
 
     setEditingTransaction(transaction);
 
@@ -306,95 +274,105 @@ function App() {
     setEditingTransaction(null);
   };
 
-  const handleSubmit = (e) => {
+  // Create or update a transaction
+  const handleSubmit = async (e) => {
     e.preventDefault();
 
     const transactionData = {
-      title: formData.title,
+      title: formData.title.trim(),
       amount: Number(formData.amount),
       type: formData.type,
       category: formData.category,
       date: formData.date,
     };
 
-    if (editingTransaction) {
-      setTransactions(
-        transactions.map((transaction) => {
-          if (
-            transaction.id ===
-            editingTransaction.id
-          ) {
-            return {
-              ...transaction,
-              ...transactionData,
-            };
-          }
+    try {
+      if (editingTransaction) {
+        const response = await api.transactions.update(
+          editingTransaction.id,
+          transactionData
+        );
 
-          return transaction;
-        })
-      );
+        const updatedTransaction = normalizeTransaction(
+          response.data.transaction
+        );
 
-      showNotification(
-        `"${transactionData.title}" was updated successfully.`,
-        "edit"
-      );
-    } else {
-      const newTransaction = {
-        id: Date.now(),
-        ...transactionData,
-      };
+        setTransactions((currentTransactions) =>
+          currentTransactions.map((transaction) =>
+            transaction.id === updatedTransaction.id
+              ? updatedTransaction
+              : transaction
+          )
+        );
 
-      setTransactions([
-        newTransaction,
-        ...transactions,
-      ]);
+        showNotification(
+          `"${transactionData.title}" was updated successfully.`,
+          "edit"
+        );
+      } else {
+        const response = await api.transactions.create(
+          transactionData
+        );
 
-      showNotification(
-        `"${transactionData.title}" was added successfully.`,
-        "success"
-      );
+        const newTransaction = normalizeTransaction(
+          response.data.transaction
+        );
+
+        setTransactions((currentTransactions) => [
+          newTransaction,
+          ...currentTransactions,
+        ]);
+
+        showNotification(
+          `"${transactionData.title}" was added successfully.`,
+          "success"
+        );
+      }
+
+      closeModal();
+    } catch (error) {
+      showNotification(error.message, "error");
     }
-
-    closeModal();
   };
 
+  // Open the delete confirmation modal
   const openDeleteModal = (id) => {
     const transaction = transactions.find(
       (item) => item.id === id
     );
 
-    if (!transaction) {
-      return;
-    }
+    if (!transaction) return;
 
     setDeletingTransaction(transaction);
     setIsDeleteModalOpen(true);
   };
 
-  const deleteTransaction = () => {
-    if (!deletingTransaction) {
-      return;
+  // Delete a transaction
+  const deleteTransaction = async () => {
+    if (!deletingTransaction) return;
+
+    try {
+      await api.transactions.delete(deletingTransaction.id);
+
+      const deletedTitle = deletingTransaction.title;
+
+      setTransactions((currentTransactions) =>
+        currentTransactions.filter(
+          (transaction) =>
+            transaction.id !== deletingTransaction.id
+        )
+      );
+
+      setIsDeleteModalOpen(false);
+      setDeletingTransaction(null);
+
+      showNotification(
+        `"${deletedTitle}" was deleted successfully.`,
+        "delete"
+      );
+    } catch (error) {
+      showNotification(error.message, "error");
     }
-
-    const deletedTitle =
-      deletingTransaction.title;
-
-    setTransactions(
-      transactions.filter((transaction) => {
-        return (
-          transaction.id !==
-          deletingTransaction.id
-        );
-      })
-    );
-
-    setIsDeleteModalOpen(false);
-    setDeletingTransaction(null);
-
-    showNotification(
-      `"${deletedTitle}" was deleted successfully.`,
-      "delete"
-    );
   };
 
   const closeDeleteModal = () => {
@@ -402,17 +380,18 @@ function App() {
     setDeletingTransaction(null);
   };
 
+  // Clear notifications
   const clearNotifications = () => {
     setNotifications([]);
     setIsNotificationOpen(false);
   };
 
-  const filteredTransactions =
-    transactions.filter((transaction) => {
-      const matchesSearch =
-        transaction.title
-          .toLowerCase()
-          .includes(search.toLowerCase());
+  // Filter transactions
+  const filteredTransactions = transactions.filter(
+    (transaction) => {
+      const matchesSearch = transaction.title
+        .toLowerCase()
+        .includes(search.toLowerCase());
 
       const matchesType =
         typeFilter === "all" ||
@@ -420,16 +399,17 @@ function App() {
 
       const matchesCategory =
         categoryFilter === "all" ||
-        transaction.category ===
-          categoryFilter;
+        transaction.category === categoryFilter;
 
       return (
         matchesSearch &&
         matchesType &&
         matchesCategory
       );
-    });
+    }
+  );
 
+  // Calculate dashboard statistics
   const totalIncome = transactions.reduce(
     (total, transaction) => {
       if (transaction.type === "income") {
@@ -452,11 +432,19 @@ function App() {
     0
   );
 
-  const balance =
-    totalIncome - totalExpenses;
+  const balance = totalIncome - totalExpenses;
+  const totalTransactions = transactions.length;
 
-  const totalTransactions =
-    transactions.length;
+  // Authentication loading screen
+  if (isAuthLoading) {
+    return (
+      <div className="login-page">
+        <div className="login-card">
+          <p>Loading ExpenseFlow...</p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <>
@@ -481,70 +469,40 @@ function App() {
               onAdd={openAddModal}
               name={settings.name}
               notifications={notifications}
-              isNotificationOpen={
-                isNotificationOpen
-              }
-              setIsNotificationOpen={
-                setIsNotificationOpen
-              }
-              onClearNotifications={
-                clearNotifications
-              }
+              isNotificationOpen={isNotificationOpen}
+              setIsNotificationOpen={setIsNotificationOpen}
+              onClearNotifications={clearNotifications}
             />
 
             {activePage === "dashboard" && (
               <>
                 <SummaryCards
                   totalIncome={totalIncome}
-                  totalExpenses={
-                    totalExpenses
-                  }
+                  totalExpenses={totalExpenses}
                   balance={balance}
-                  totalTransactions={
-                    totalTransactions
-                  }
+                  totalTransactions={totalTransactions}
                   currency={settings.currency}
                 />
 
                 <section className="dashboard-grid">
                   <RecentTransactions
-                    transactions={
-                      filteredTransactions
-                    }
-                    deleteTransaction={
-                      openDeleteModal
-                    }
-                    editTransaction={
-                      openEditModal
-                    }
+                    transactions={filteredTransactions}
+                    deleteTransaction={openDeleteModal}
+                    editTransaction={openEditModal}
                     search={search}
                     setSearch={setSearch}
                     typeFilter={typeFilter}
-                    setTypeFilter={
-                      setTypeFilter
-                    }
-                    categoryFilter={
-                      categoryFilter
-                    }
-                    setCategoryFilter={
-                      setCategoryFilter
-                    }
-                    currency={
-                      settings.currency
-                    }
+                    setTypeFilter={setTypeFilter}
+                    categoryFilter={categoryFilter}
+                    setCategoryFilter={setCategoryFilter}
+                    currency={settings.currency}
                   />
 
                   <div className="right-column">
                     <ExpenseCategories
-                      transactions={
-                        transactions
-                      }
-                      totalExpenses={
-                        totalExpenses
-                      }
-                      currency={
-                        settings.currency
-                      }
+                      transactions={transactions}
+                      totalExpenses={totalExpenses}
+                      currency={settings.currency}
                     />
                   </div>
                 </section>
@@ -553,42 +511,24 @@ function App() {
 
             {activePage === "transactions" && (
               <RecentTransactions
-                transactions={
-                  filteredTransactions
-                }
-                deleteTransaction={
-                  openDeleteModal
-                }
-                editTransaction={
-                  openEditModal
-                }
+                transactions={filteredTransactions}
+                deleteTransaction={openDeleteModal}
+                editTransaction={openEditModal}
                 search={search}
                 setSearch={setSearch}
                 typeFilter={typeFilter}
-                setTypeFilter={
-                  setTypeFilter
-                }
-                categoryFilter={
-                  categoryFilter
-                }
-                setCategoryFilter={
-                  setCategoryFilter
-                }
-                currency={
-                  settings.currency
-                }
+                setTypeFilter={setTypeFilter}
+                categoryFilter={categoryFilter}
+                setCategoryFilter={setCategoryFilter}
+                currency={settings.currency}
               />
             )}
 
             {activePage === "categories" && (
               <ExpenseCategories
                 transactions={transactions}
-                totalExpenses={
-                  totalExpenses
-                }
-                currency={
-                  settings.currency
-                }
+                totalExpenses={totalExpenses}
+                currency={settings.currency}
               />
             )}
 
@@ -606,18 +546,14 @@ function App() {
             formData={formData}
             setFormData={setFormData}
             onSubmit={handleSubmit}
-            isEditing={
-              Boolean(editingTransaction)
-            }
+            isEditing={Boolean(editingTransaction)}
           />
 
           <DeleteModal
             isOpen={isDeleteModalOpen}
             onClose={closeDeleteModal}
             onConfirm={deleteTransaction}
-            transaction={
-              deletingTransaction
-            }
+            transaction={deletingTransaction}
           />
         </div>
       )}

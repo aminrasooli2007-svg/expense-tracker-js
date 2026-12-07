@@ -1,6 +1,5 @@
 
 import { useEffect, useState } from "react";
-
 import { api } from "./lib/api";
 
 import Login from "./components/Login";
@@ -13,6 +12,7 @@ import ExpenseCategories from "./components/ExpenseCategories";
 import TransactionModal from "./components/TransactionModal";
 import DeleteModal from "./components/DeleteModal";
 import Settings from "./components/Settings";
+import Budgets from "./components/Budgets";
 
 const normalizeTransaction = (transaction) => ({
   ...transaction,
@@ -32,13 +32,14 @@ function App() {
   const [notifications, setNotifications] = useState(() => {
     const savedNotifications = localStorage.getItem("notifications");
 
-    return savedNotifications
-      ? JSON.parse(savedNotifications)
-      : [];
+    try {
+      return savedNotifications ? JSON.parse(savedNotifications) : [];
+    } catch {
+      return [];
+    }
   });
 
   const [isNotificationOpen, setIsNotificationOpen] = useState(false);
-
   const [activePage, setActivePage] = useState("dashboard");
 
   const [search, setSearch] = useState("");
@@ -68,15 +69,18 @@ function App() {
       theme: "dark",
     };
 
-    return savedSettings
-      ? {
-          ...defaultSettings,
-          ...JSON.parse(savedSettings),
-        }
-      : defaultSettings;
+    try {
+      return savedSettings
+        ? {
+            ...defaultSettings,
+            ...JSON.parse(savedSettings),
+          }
+        : defaultSettings;
+    } catch {
+      return defaultSettings;
+    }
   });
 
-  // Check the user's session when the app starts
   useEffect(() => {
     const checkAuth = async () => {
       try {
@@ -92,10 +96,10 @@ function App() {
     checkAuth();
   }, []);
 
-  // Load transactions whenever the authenticated user changes
   useEffect(() => {
     if (!user) {
       setTransactions([]);
+      setIsTransactionsLoading(false);
       return;
     }
 
@@ -130,12 +134,10 @@ function App() {
     };
   }, [user?.id]);
 
-  // Save application settings
   useEffect(() => {
     localStorage.setItem("settings", JSON.stringify(settings));
   }, [settings]);
 
-  // Save notifications
   useEffect(() => {
     localStorage.setItem(
       "notifications",
@@ -143,7 +145,6 @@ function App() {
     );
   }, [notifications]);
 
-  // Update the user's display name
   useEffect(() => {
     if (user) {
       setSettings((currentSettings) => ({
@@ -153,7 +154,6 @@ function App() {
     }
   }, [user]);
 
-  // Apply the selected theme
   useEffect(() => {
     document.body.classList.toggle(
       "light-theme",
@@ -161,7 +161,6 @@ function App() {
     );
   }, [settings.theme]);
 
-  // Automatically close notifications
   useEffect(() => {
     if (!notification) return;
 
@@ -192,7 +191,6 @@ function App() {
     ]);
   };
 
-  // Login
   const handleLogin = (newUser) => {
     setUser(newUser);
     setActivePage("dashboard");
@@ -209,7 +207,6 @@ function App() {
     );
   };
 
-  // Logout
   const handleLogout = async () => {
     try {
       await api.auth.logout();
@@ -233,7 +230,6 @@ function App() {
     }
   };
 
-  // Open the add transaction modal
   const openAddModal = () => {
     setEditingTransaction(null);
 
@@ -248,7 +244,6 @@ function App() {
     setIsModalOpen(true);
   };
 
-  // Open the edit transaction modal
   const openEditModal = (id) => {
     const transaction = transactions.find(
       (item) => item.id === id
@@ -274,7 +269,6 @@ function App() {
     setEditingTransaction(null);
   };
 
-  // Create or update a transaction
   const handleSubmit = async (e) => {
     e.preventDefault();
 
@@ -335,7 +329,6 @@ function App() {
     }
   };
 
-  // Open the delete confirmation modal
   const openDeleteModal = (id) => {
     const transaction = transactions.find(
       (item) => item.id === id
@@ -347,7 +340,6 @@ function App() {
     setIsDeleteModalOpen(true);
   };
 
-  // Delete a transaction
   const deleteTransaction = async () => {
     if (!deletingTransaction) return;
 
@@ -380,13 +372,11 @@ function App() {
     setDeletingTransaction(null);
   };
 
-  // Clear notifications
   const clearNotifications = () => {
     setNotifications([]);
     setIsNotificationOpen(false);
   };
 
-  // Filter transactions
   const filteredTransactions = transactions.filter(
     (transaction) => {
       const matchesSearch = transaction.title
@@ -409,7 +399,6 @@ function App() {
     }
   );
 
-  // Calculate dashboard statistics
   const totalIncome = transactions.reduce(
     (total, transaction) => {
       if (transaction.type === "income") {
@@ -435,7 +424,6 @@ function App() {
   const balance = totalIncome - totalExpenses;
   const totalTransactions = transactions.length;
 
-  // Authentication loading screen
   if (isAuthLoading) {
     return (
       <div className="login-page">
@@ -473,6 +461,10 @@ function App() {
               setIsNotificationOpen={setIsNotificationOpen}
               onClearNotifications={clearNotifications}
             />
+
+            {isTransactionsLoading && (
+              <p role="status">Loading transactions...</p>
+            )}
 
             {activePage === "dashboard" && (
               <>
@@ -529,6 +521,13 @@ function App() {
                 transactions={transactions}
                 totalExpenses={totalExpenses}
                 currency={settings.currency}
+              />
+            )}
+
+            {activePage === "budgets" && (
+              <Budgets
+                currency={settings.currency}
+                onNotify={showNotification}
               />
             )}
 

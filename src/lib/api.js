@@ -66,4 +66,26 @@ export const api = {
         method: "DELETE",
       }),
   },
+
+  budgets: {
+    getAll: (month) =>
+      request(`/budgets?month=${encodeURIComponent(month)}`),
+
+    create: (budget) =>
+      request("/budgets", {
+        method: "POST",
+        body: JSON.stringify(budget),
+      }),
+
+    update: (id, budget) =>
+      request(`/budgets/${id}`, {
+        method: "PATCH",
+        body: JSON.stringify(budget),
+      }),
+
+    delete: (id) =>
+      request(`/budgets/${id}`, {
+        method: "DELETE",
+      }),
+  },
 };

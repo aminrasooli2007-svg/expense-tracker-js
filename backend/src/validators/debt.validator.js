@@ -18,7 +18,7 @@ const debtFields = {
   description: z.string().trim().max(250).nullable().optional(),
   type: z.enum(["owed", "owe"]),
   amount: amountSchema,
-  dueDate: z.union([z.coerce.date(), z.null()]).optional(),
+  dueDate: z.union([z.null(), z.coerce.date()]).optional(),
 };
 
 export const createDebtSchema = z.object(debtFields);

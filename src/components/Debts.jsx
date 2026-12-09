@@ -17,55 +17,9 @@ import {
   X,
   CheckCircle2,
 } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { api } from "../lib/api";
 import "./Debts.css";
-
-const initialDebts = [
-  {
-    id: 1,
-    person: "Ahmad",
-    description: "Personal loan",
-    type: "owed",
-    amount: 15000,
-    paid: 5000,
-    dueDate: "2026-12-20",
-    payments: [
-      {
-        id: 101,
-        amount: 5000,
-        date: "2026-12-01",
-        note: "First payment",
-      },
-    ],
-  },
-  {
-    id: 2,
-    person: "Mohammad",
-    description: "Borrowed money",
-    type: "owe",
-    amount: 10000,
-    paid: 3000,
-    dueDate: "2026-12-15",
-    payments: [
-      {
-        id: 102,
-        amount: 3000,
-        date: "2026-12-03",
-        note: "Partial payment",
-      },
-    ],
-  },
-  {
-    id: 3,
-    person: "Farid",
-    description: "Business payment",
-    type: "owed",
-    amount: 8000,
-    paid: 0,
-    dueDate: "2026-11-25",
-    payments: [],
-  },
-];
 
 const emptyDebtForm = {
   person: "",
@@ -81,8 +35,44 @@ const emptyPaymentForm = {
   note: "",
 };
 
+const formatDateInput = (value) => {
+  if (!value) return "";
+
+  const date = new Date(value);
+
+  if (Number.isNaN(date.getTime())) {
+    return String(value).slice(0, 10);
+  }
+
+  return date.toISOString().split("T")[0];
+};
+
+const normalizeDebt = (debt) => ({
+  ...debt,
+  amount: Number(debt.amount),
+  paid: Number(debt.paid),
+  dueDate: formatDateInput(debt.dueDate),
+  payments: (debt.payments || []).map((payment) => ({
+    ...payment,
+    amount: Number(payment.amount),
+    date: formatDateInput(payment.date),
+  })),
+});
+
+const getDebtList = (response) => {
+  if (Array.isArray(response)) return response;
+  if (Array.isArray(response?.debts)) return response.debts;
+  if (Array.isArray(response?.data)) return response.data;
+  if (Array.isArray(response?.data?.debts)) return response.data.debts;
+  return [];
+};
+
 function Debts({ currency = "AFN" }) {
-  const [debts, setDebts] = useState(initialDebts);
+  const [debts, setDebts] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [pageError, setPageError] = useState("");
+
   const [activeTab, setActiveTab] = useState("all");
   const [search, setSearch] = useState("");
 
@@ -94,13 +84,32 @@ function Debts({ currency = "AFN" }) {
   const [paymentForm, setPaymentForm] = useState(emptyPaymentForm);
   const [paymentError, setPaymentError] = useState("");
 
+  useEffect(() => {
+    loadDebts();
+  }, []);
+
+  const loadDebts = async () => {
+    try {
+      setPageError("");
+      const response = await api.debts.getAll();
+      const debtList = getDebtList(response).map(normalizeDebt);
+      setDebts(debtList);
+      return debtList;
+    } catch (error) {
+      setPageError(error.message || "Failed to load debts.");
+      return null;
+    } finally {
+      setLoading(false);
+    }
+  };
+
   const formatMoney = (amount) =>
     new Intl.NumberFormat("en-US", {
       maximumFractionDigits: 2,
-    }).format(amount) + ` ${currency}`;
+    }).format(Number(amount) || 0) + ` ${currency}`;
 
   const getRemaining = (debt) =>
-    Math.max(0, debt.amount - debt.paid);
+    Math.max(0, Number(debt.amount) - Number(debt.paid));
 
   const isOverdue = (debt) => {
     if (!debt.dueDate || getRemaining(debt) <= 0) {
@@ -137,7 +146,7 @@ function Debts({ currency = "AFN" }) {
 
     const matchesSearch =
       debt.person.toLowerCase().includes(search.toLowerCase()) ||
-      debt.description.toLowerCase().includes(search.toLowerCase());
+      (debt.description || "").toLowerCase().includes(search.toLowerCase());
 
     return matchesTab && matchesSearch;
   });
@@ -147,19 +156,21 @@ function Debts({ currency = "AFN" }) {
     setFormData(emptyDebtForm);
     setActiveModal("add");
     setActiveMenu(null);
+    setPageError("");
   };
 
   const openEditModal = (debt) => {
     setSelectedDebt(debt);
     setFormData({
       person: debt.person,
-      description: debt.description,
+      description: debt.description || "",
       type: debt.type,
       amount: String(debt.amount),
       dueDate: debt.dueDate || "",
     });
     setActiveModal("edit");
     setActiveMenu(null);
+    setPageError("");
   };
 
   const openPaymentModal = (debt) => {
@@ -183,12 +194,14 @@ function Debts({ currency = "AFN" }) {
   };
 
   const closeModal = () => {
+    if (saving) return;
+
     setActiveModal(null);
     setSelectedDebt(null);
     setPaymentError("");
   };
 
-  const handleDebtSubmit = (event) => {
+  const handleDebtSubmit = async (event) => {
     event.preventDefault();
 
     const amount = Number(formData.amount);
@@ -201,44 +214,40 @@ function Debts({ currency = "AFN" }) {
       return;
     }
 
-    if (activeModal === "edit" && selectedDebt) {
-      if (amount < selectedDebt.paid) {
-        return;
-      }
-
-      setDebts((current) =>
-        current.map((debt) =>
-          debt.id === selectedDebt.id
-            ? {
-                ...debt,
-                person: formData.person.trim(),
-                description: formData.description.trim(),
-                type: formData.type,
-                amount,
-                dueDate: formData.dueDate,
-              }
-            : debt
-        )
-      );
-    } else {
-      const newDebt = {
-        id: Date.now(),
-        person: formData.person.trim(),
-        description: formData.description.trim(),
-        type: formData.type,
-        amount,
-        paid: 0,
-        dueDate: formData.dueDate,
-        payments: [],
-      };
-
-      setDebts((current) => [newDebt, ...current]);
+    if (activeModal === "edit" && selectedDebt && amount < selectedDebt.paid) {
+      setPageError("Debt amount cannot be less than the amount already paid.");
+      return;
     }
 
-    closeModal();
+    const debtData = {
+      person: formData.person.trim(),
+      description: formData.description.trim(),
+      type: formData.type,
+      amount: String(amount),
+      dueDate: formData.dueDate || null,
+    };
+
+    try {
+      setSaving(true);
+      setPageError("");
+
+      if (activeModal === "edit" && selectedDebt) {
+        await api.debts.update(selectedDebt.id, debtData);
+      } else {
+        await api.debts.create(debtData);
+      }
+
+      await loadDebts();
+      setActiveModal(null);
+      setSelectedDebt(null);
+    } catch (error) {
+      setPageError(error.message || "Failed to save debt.");
+    } finally {
+      setSaving(false);
+    }
   };
 
-  const handlePaymentSubmit = (event) => {
+  const handlePaymentSubmit = async (event) => {
     event.preventDefault();
 
     if (!selectedDebt) return;
@@ -258,36 +267,43 @@ function Debts({ currency = "AFN" }) {
       return;
     }
 
-    const newPayment = {
-      id: Date.now(),
-      amount,
-      date: paymentForm.date,
-      note: paymentForm.note.trim(),
-    };
+    try {
+      setSaving(true);
+      setPaymentError("");
 
-    setDebts((current) =>
-      current.map((debt) =>
-        debt.id === selectedDebt.id
-          ? {
-              ...debt,
-              paid: debt.paid + amount,
-              payments: [...(debt.payments || []), newPayment],
-            }
-          : debt
-      )
-    );
+      await api.debts.addPayment(selectedDebt.id, {
+        amount: String(amount),
+        date: paymentForm.date,
+        note: paymentForm.note.trim(),
+      });
 
-    closeModal();
+      await loadDebts();
+      setActiveModal(null);
+      setSelectedDebt(null);
+    } catch (error) {
+      setPaymentError(error.message || "Failed to record payment.");
+    } finally {
+      setSaving(false);
+    }
   };
 
-  const handleDelete = () => {
+  const handleDelete = async () => {
     if (!selectedDebt) return;
 
-    setDebts((current) =>
-      current.filter((debt) => debt.id !== selectedDebt.id)
-    );
+    try {
+      setSaving(true);
+      setPageError("");
 
-    closeModal();
+      await api.debts.delete(selectedDebt.id);
+      await loadDebts();
+
+      setActiveModal(null);
+      setSelectedDebt(null);
+    } catch (error) {
+      setPageError(error.message || "Failed to delete debt.");
+    } finally {
+      setSaving(false);
+    }
   };
 
   const updateForm = (field, value) => {
@@ -321,6 +337,10 @@ function Debts({ currency = "AFN" }) {
           <span>Add New Debt</span>
         </button>
       </div>
+
+      {pageError && (
+        <div className="debt-form-error">{pageError}</div>
+      )}
 
       <div className="debts-overview">
         <div className="debt-stat-card">
@@ -523,7 +543,13 @@ function Debts({ currency = "AFN" }) {
             </tbody>
           </table>
 
-          {filteredDebts.length === 0 && (
+          {loading && (
+            <div className="debts-empty">
+              <span>Loading debts...</span>
+            </div>
+          )}
+
+          {!loading && filteredDebts.length === 0 && (
             <div className="debts-empty">
               <HandCoins size={30} />
               <strong>No debts found</strong>
@@ -556,6 +582,7 @@ function Debts({ currency = "AFN" }) {
                 <label>Person Name</label>
                 <input
                   required
+                  maxLength={100}
                   value={formData.person}
                   onChange={(event) =>
                     updateForm("person", event.target.value)
@@ -567,6 +594,7 @@ function Debts({ currency = "AFN" }) {
               <div className="form-group">
                 <label>Description</label>
                 <input
+                  maxLength={250}
                   value={formData.description}
                   onChange={(event) =>
                     updateForm("description", event.target.value)
@@ -594,7 +622,7 @@ function Debts({ currency = "AFN" }) {
                   <input
                     required
                     type="number"
-                    min={selectedDebt?.paid || 0.01}
+                    min={selectedDebt ? selectedDebt.paid : 0.01}
                     step="0.01"
                     value={formData.amount}
                     onChange={(event) =>
@@ -626,11 +654,16 @@ function Debts({ currency = "AFN" }) {
                   type="button"
                   className="cancel-button"
                   onClick={closeModal}
+                  disabled={saving}
                 >
                   Cancel
                 </button>
-                <button type="submit" className="save-button">
-                  {activeModal === "edit" ? "Save Changes" : "Save Debt"}
+                <button type="submit" className="save-button" disabled={saving}>
+                  {saving
+                    ? "Saving..."
+                    : activeModal === "edit"
+                      ? "Save Changes"
+                      : "Save Debt"}
                 </button>
               </div>
             </form>
@@ -697,6 +730,7 @@ function Debts({ currency = "AFN" }) {
               <div className="form-group">
                 <label>Note (Optional)</label>
                 <input
+                  maxLength={250}
                   value={paymentForm.note}
                   onChange={(event) =>
                     updatePaymentForm("note", event.target.value)
@@ -714,11 +748,12 @@ function Debts({ currency = "AFN" }) {
                   type="button"
                   className="cancel-button"
                   onClick={closeModal}
+                  disabled={saving}
                 >
                   Cancel
                 </button>
-                <button type="submit" className="save-button">
-                  Confirm Payment
+                <button type="submit" className="save-button" disabled={saving}>
+                  {saving ? "Saving..." : "Confirm Payment"}
                 </button>
               </div>
             </form>
@@ -808,14 +843,19 @@ function Debts({ currency = "AFN" }) {
             </p>
 
             <div className="modal-actions">
-              <button className="cancel-button" onClick={closeModal}>
+              <button
+                className="cancel-button"
+                onClick={closeModal}
+                disabled={saving}
+              >
                 Cancel
               </button>
               <button
                 className="debt-confirm-delete"
                 onClick={handleDelete}
+                disabled={saving}
               >
-                Delete Debt
+                {saving ? "Deleting..." : "Delete Debt"}
               </button>
             </div>
           </div>

@@ -13,10 +13,11 @@ const request = async (endpoint, options = {}) => {
     },
   });
 
-  const data = await response.json();
+  const data =
+    response.status === 204 ? null : await response.json();
 
   if (!response.ok) {
-    throw new Error(data.message || "Something went wrong");
+    throw new Error(data?.message || "Something went wrong");
   }
 
   return data;
@@ -84,6 +85,33 @@ export const api = {
     delete: (id) =>
       request(`/budgets/${id}`, {
         method: "DELETE",
+      }),
+  },
+
+  debts: {
+    getAll: () => request("/debts"),
+
+    create: (debt) =>
+      request("/debts", {
+        method: "POST",
+        body: JSON.stringify(debt),
+      }),
+
+    update: (id, debt) =>
+      request(`/debts/${id}`, {
+        method: "PATCH",
+        body: JSON.stringify(debt),
+      }),
+
+    delete: (id) =>
+      request(`/debts/${id}`, {
+        method: "DELETE",
+      }),
+
+    addPayment: (id, payment) =>
+      request(`/debts/${id}/payments`, {
+        method: "POST",
+        body: JSON.stringify(payment),
       }),
   },
 

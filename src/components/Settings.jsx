@@ -17,6 +17,7 @@ import {
   Target,
   HandCoins,
 } from "lucide-react";
+import { useLanguage } from "../i18n/LanguageContext";
 import "./Settings.css";
 
 const defaultNotifications = {
@@ -27,6 +28,9 @@ const defaultNotifications = {
 };
 
 function Settings({ settings, setSettings }) {
+  const { t, language } = useLanguage();
+  const fileInputRef = useRef(null);
+
   const [draftSettings, setDraftSettings] = useState({
     ...settings,
     language: settings.language || "en",
@@ -36,8 +40,6 @@ function Settings({ settings, setSettings }) {
       ...settings.notifications,
     },
   });
-
-  const fileInputRef = useRef(null);
 
   useEffect(() => {
     setDraftSettings({
@@ -76,12 +78,11 @@ function Settings({ settings, setSettings }) {
     if (!file) return;
 
     if (!file.type.startsWith("image/")) {
-      alert("Please select a valid image.");
+      event.target.value = "";
       return;
     }
 
     if (file.size > 1024 * 1024) {
-      alert("Image size must be less than 1 MB.");
       event.target.value = "";
       return;
     }
@@ -122,11 +123,11 @@ function Settings({ settings, setSettings }) {
   );
 
   return (
-    <div className="settings-page">
+    <div className="settings-page" dir={language === "en" ? "ltr" : "rtl"}>
       <div className="settings-heading">
         <div>
-          <h1>Settings</h1>
-          <p>Manage your account and application preferences.</p>
+          <h1>{t("settings")}</h1>
+          <p>{t("personalizeDescription")}</p>
         </div>
 
         <button
@@ -134,7 +135,7 @@ function Settings({ settings, setSettings }) {
           onClick={handleSave}
         >
           <Save size={17} />
-          Save Changes
+          {t("saveChanges")}
         </button>
       </div>
 
@@ -146,8 +147,8 @@ function Settings({ settings, setSettings }) {
                 <User size={19} />
               </div>
               <div>
-                <h3>Profile Information</h3>
-                <p>Manage your personal profile.</p>
+                <h3>{t("profile")}</h3>
+                <p>{t("profileDescription")}</p>
               </div>
             </div>
 
@@ -156,7 +157,7 @@ function Settings({ settings, setSettings }) {
                 {draftSettings.profileImage ? (
                   <img
                     src={draftSettings.profileImage}
-                    alt="Profile"
+                    alt={t("profilePicture")}
                   />
                 ) : (
                   <User size={32} />
@@ -164,8 +165,8 @@ function Settings({ settings, setSettings }) {
               </div>
 
               <div className="settings-avatar-actions">
-                <strong>Profile Picture</strong>
-                <span>JPG, PNG or WEBP. Maximum 1 MB.</span>
+                <strong>{t("profilePicture")}</strong>
+                <span>JPG, PNG, WEBP · 1 MB</span>
 
                 <div className="settings-image-buttons">
                   <button
@@ -174,7 +175,7 @@ function Settings({ settings, setSettings }) {
                     onClick={() => fileInputRef.current?.click()}
                   >
                     <Camera size={15} />
-                    Upload Photo
+                    {t("uploadPhoto")}
                   </button>
 
                   {draftSettings.profileImage && (
@@ -184,7 +185,7 @@ function Settings({ settings, setSettings }) {
                       onClick={removeImage}
                     >
                       <Trash2 size={15} />
-                      Remove
+                      {t("remove")}
                     </button>
                   )}
                 </div>
@@ -192,7 +193,7 @@ function Settings({ settings, setSettings }) {
                 <input
                   ref={fileInputRef}
                   type="file"
-                  accept="image/*"
+                  accept="image/jpeg,image/png,image/webp"
                   hidden
                   onChange={handleImageChange}
                 />
@@ -202,13 +203,13 @@ function Settings({ settings, setSettings }) {
             <div className="settings-divider" />
 
             <div className="settings-field">
-              <label>Display Name</label>
+              <label>{t("displayName")}</label>
               <input
                 type="text"
                 name="name"
                 value={draftSettings.name || ""}
                 onChange={handleChange}
-                placeholder="Enter your name"
+                placeholder={t("displayName")}
               />
             </div>
           </section>
@@ -219,14 +220,14 @@ function Settings({ settings, setSettings }) {
                 <Globe size={19} />
               </div>
               <div>
-                <h3>Language & Region</h3>
-                <p>Choose your preferred language and currency.</p>
+                <h3>{t("languageRegion")}</h3>
+                <p>{t("languageDescription")}</p>
               </div>
             </div>
 
             <div className="settings-fields-grid">
               <div className="settings-field">
-                <label>Application Language</label>
+                <label>{t("applicationLanguage")}</label>
                 <select
                   name="language"
                   value={draftSettings.language}
@@ -239,15 +240,21 @@ function Settings({ settings, setSettings }) {
               </div>
 
               <div className="settings-field">
-                <label>Currency</label>
+                <label>{t("currency")}</label>
                 <select
                   name="currency"
                   value={draftSettings.currency}
                   onChange={handleChange}
                 >
-                  <option value="AFN">AFN - Afghan Afghani</option>
-                  <option value="USD">USD - US Dollar</option>
-                  <option value="EUR">EUR - Euro</option>
+                  <option value="AFN">
+                    AFN - {t("afghanAfghani")}
+                  </option>
+                  <option value="USD">
+                    USD - {t("usDollar")}
+                  </option>
+                  <option value="EUR">
+                    EUR - {t("euro")}
+                  </option>
                 </select>
               </div>
             </div>
@@ -259,8 +266,8 @@ function Settings({ settings, setSettings }) {
                 <Palette size={19} />
               </div>
               <div>
-                <h3>Appearance</h3>
-                <p>Customize how ExpenseFlow looks.</p>
+                <h3>{t("appearance")}</h3>
+                <p>{t("appearanceDescription")}</p>
               </div>
             </div>
 
@@ -278,7 +285,7 @@ function Settings({ settings, setSettings }) {
                 }
               >
                 <Moon size={22} />
-                <span>Dark Mode</span>
+                <span>{t("darkMode")}</span>
                 {draftSettings.theme === "dark" && (
                   <span className="settings-theme-check">✓</span>
                 )}
@@ -297,7 +304,7 @@ function Settings({ settings, setSettings }) {
                 }
               >
                 <Sun size={22} />
-                <span>Light Mode</span>
+                <span>{t("lightMode")}</span>
                 {draftSettings.theme === "light" && (
                   <span className="settings-theme-check">✓</span>
                 )}
@@ -311,8 +318,8 @@ function Settings({ settings, setSettings }) {
                 <Bell size={19} />
               </div>
               <div>
-                <h3>Notifications</h3>
-                <p>Choose which notifications you want to receive.</p>
+                <h3>{t("notifications")}</h3>
+                <p>{t("notificationsDescription")}</p>
               </div>
             </div>
 
@@ -322,8 +329,8 @@ function Settings({ settings, setSettings }) {
                   <Receipt size={17} />
                 </div>
                 <div className="settings-notification-info">
-                  <strong>Transaction Updates</strong>
-                  <span>Notifications about transactions.</span>
+                  <strong>{t("transactionUpdates")}</strong>
+                  <span>{t("transactionUpdatesDescription")}</span>
                 </div>
                 <Toggle
                   checked={draftSettings.notifications.transactions}
@@ -336,8 +343,8 @@ function Settings({ settings, setSettings }) {
                   <Target size={17} />
                 </div>
                 <div className="settings-notification-info">
-                  <strong>Budget Alerts</strong>
-                  <span>Alerts when approaching budget limits.</span>
+                  <strong>{t("budgetAlerts")}</strong>
+                  <span>{t("budgetAlertsDescription")}</span>
                 </div>
                 <Toggle
                   checked={draftSettings.notifications.budgets}
@@ -350,8 +357,8 @@ function Settings({ settings, setSettings }) {
                   <HandCoins size={17} />
                 </div>
                 <div className="settings-notification-info">
-                  <strong>Debt Updates</strong>
-                  <span>Reminders about debts and payments.</span>
+                  <strong>{t("debtUpdates")}</strong>
+                  <span>{t("debtUpdatesDescription")}</span>
                 </div>
                 <Toggle
                   checked={draftSettings.notifications.debts}
@@ -364,8 +371,8 @@ function Settings({ settings, setSettings }) {
                   <Bell size={17} />
                 </div>
                 <div className="settings-notification-info">
-                  <strong>General Reminders</strong>
-                  <span>General account reminders.</span>
+                  <strong>{t("generalReminders")}</strong>
+                  <span>{t("generalRemindersDescription")}</span>
                 </div>
                 <Toggle
                   checked={draftSettings.notifications.reminders}
@@ -381,19 +388,16 @@ function Settings({ settings, setSettings }) {
                 <ShieldCheck size={19} />
               </div>
               <div>
-                <h3>Security</h3>
-                <p>Keep your account safe and secure.</p>
+                <h3>{t("security")}</h3>
+                <p>{t("securityDescription")}</p>
               </div>
             </div>
 
             <div className="settings-security-info">
               <ShieldCheck size={20} />
               <div>
-                <strong>Account Protection</strong>
-                <p>
-                  Your account is protected by secure login sessions.
-                  Password management will be available here soon.
-                </p>
+                <strong>{t("accountProtection")}</strong>
+                <p>{t("securityMessage")}</p>
               </div>
             </div>
           </section>
@@ -404,23 +408,16 @@ function Settings({ settings, setSettings }) {
             <div className="settings-summary-icon">
               <ImagePlus size={22} />
             </div>
-            <h3>Personalize ExpenseFlow</h3>
-            <p>
-              Customize your profile, language, currency and experience
-              to make ExpenseFlow work the way you prefer.
-            </p>
+            <h3>{t("personalize")}</h3>
+            <p>{t("personalizeDescription")}</p>
           </div>
 
           <div className="content-card settings-summary-card">
             <div className="settings-summary-icon">
-              <ShieldCheck size={22} />
+              <Wallet size={22} />
             </div>
-            <h3>Your Preferences</h3>
-            <p>
-              Your settings are saved in this browser. Profile image
-              cloud storage and account-wide synchronization will be
-              added with the backend integration.
-            </p>
+            <h3>{t("preferences")}</h3>
+            <p>{t("preferencesDescription")}</p>
           </div>
         </aside>
       </div>

@@ -1,5 +1,7 @@
+
 import { useEffect, useState } from "react";
 import { api } from "./lib/api";
+import { LanguageProvider } from "./i18n/LanguageContext";
 
 import Login from "./components/Login";
 import Notification from "./components/Notification";
@@ -69,6 +71,13 @@ function App() {
       currency: "AFN",
       theme: "dark",
       language: "en",
+      profileImage: "",
+      notifications: {
+        transactions: true,
+        budgets: true,
+        debts: true,
+        reminders: false,
+      },
     };
 
     try {
@@ -76,12 +85,36 @@ function App() {
         ? {
             ...defaultSettings,
             ...JSON.parse(savedSettings),
+            notifications: {
+              ...defaultSettings.notifications,
+              ...(JSON.parse(savedSettings).notifications || {}),
+            },
           }
         : defaultSettings;
     } catch {
       return defaultSettings;
     }
   });
+
+  const showNotification = (message, type = "success") => {
+    const newNotification = {
+      id: Date.now(),
+      message,
+      type,
+      time: new Date().toLocaleTimeString([], {
+        hour: "2-digit",
+        minute: "2-digit",
+      }),
+      read: false,
+    };
+
+    setNotification(newNotification);
+
+    setNotifications((currentNotifications) => [
+      newNotification,
+      ...currentNotifications,
+    ]);
+  };
 
   useEffect(() => {
     const checkAuth = async () => {
@@ -114,7 +147,9 @@ function App() {
         const response = await api.transactions.getAll();
 
         if (!cancelled) {
-          setTransactions(response.data.transactions.map(normalizeTransaction));
+          setTransactions(
+            response.data.transactions.map(normalizeTransaction),
+          );
         }
       } catch (error) {
         if (!cancelled) {
@@ -152,19 +187,11 @@ function App() {
   }, [user]);
 
   useEffect(() => {
-    document.body.classList.toggle("light-theme", settings.theme === "light");
+    document.body.classList.toggle(
+      "light-theme",
+      settings.theme === "light",
+    );
   }, [settings.theme]);
-
-  useEffect(() => {
-    const language = ["en", "fa", "ps"].includes(settings.language)
-      ? settings.language
-      : "en";
-
-    const isRTL = language === "fa" || language === "ps";
-
-    document.documentElement.lang = language;
-    document.documentElement.dir = isRTL ? "rtl" : "ltr";
-  }, [settings.language]);
 
   useEffect(() => {
     if (!notification) return;
@@ -175,26 +202,6 @@ function App() {
 
     return () => clearTimeout(timer);
   }, [notification]);
-
-  const showNotification = (message, type = "success") => {
-    const newNotification = {
-      id: Date.now(),
-      message,
-      type,
-      time: new Date().toLocaleTimeString([], {
-        hour: "2-digit",
-        minute: "2-digit",
-      }),
-      read: false,
-    };
-
-    setNotification(newNotification);
-
-    setNotifications((currentNotifications) => [
-      newNotification,
-      ...currentNotifications,
-    ]);
-  };
 
   const handleLogin = (newUser) => {
     setUser(newUser);
@@ -266,8 +273,8 @@ function App() {
     setEditingTransaction(null);
   };
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
+  const handleSubmit = async (event) => {
+    event.preventDefault();
 
     const transactionData = {
       title: formData.title.trim(),
@@ -303,7 +310,9 @@ function App() {
       } else {
         const response = await api.transactions.create(transactionData);
 
-        const newTransaction = normalizeTransaction(response.data.transaction);
+        const newTransaction = normalizeTransaction(
+          response.data.transaction,
+        );
 
         setTransactions((currentTransactions) => [
           newTransaction,
@@ -348,7 +357,10 @@ function App() {
       setIsDeleteModalOpen(false);
       setDeletingTransaction(null);
 
-      showNotification(`"${deletedTitle}" was deleted successfully.`, "delete");
+      showNotification(
+        `"${deletedTitle}" was deleted successfully.`,
+        "delete",
+      );
     } catch (error) {
       showNotification(error.message, "error");
     }
@@ -369,168 +381,183 @@ function App() {
       .toLowerCase()
       .includes(search.toLowerCase());
 
-    const matchesType = typeFilter === "all" || transaction.type === typeFilter;
+    const matchesType =
+      typeFilter === "all" || transaction.type === typeFilter;
 
     const matchesCategory =
-      categoryFilter === "all" || transaction.category === categoryFilter;
+      categoryFilter === "all" ||
+      transaction.category === categoryFilter;
 
     return matchesSearch && matchesType && matchesCategory;
   });
 
   const totalIncome = transactions.reduce((total, transaction) => {
-    if (transaction.type === "income") {
-      return total + transaction.amount;
-    }
-
-    return total;
+    return transaction.type === "income"
+      ? total + transaction.amount
+      : total;
   }, 0);
 
   const totalExpenses = transactions.reduce((total, transaction) => {
-    if (transaction.type === "expense") {
-      return total + transaction.amount;
-    }
-
-    return total;
+    return transaction.type === "expense"
+      ? total + transaction.amount
+      : total;
   }, 0);
 
   const balance = totalIncome - totalExpenses;
   const totalTransactions = transactions.length;
 
-  if (isAuthLoading) {
-    return (
-      <div className="login-page">
-        <div className="login-card">
-          <p>Loading ExpenseFlow...</p>
-        </div>
-      </div>
-    );
-  }
+  const currentLanguage = ["en", "fa", "ps"].includes(settings.language)
+    ? settings.language
+    : "en";
 
   return (
-    <>
-      <Notification
-        notification={notification}
-        onClose={() => setNotification(null)}
-      />
-
-      {!user ? (
-        <Login onLogin={handleLogin} />
-      ) : (
-        <div className="app">
-          <Sidebar
-            activePage={activePage}
-            setActivePage={setActivePage}
-            name={settings.name}
-            onLogout={handleLogout}
-            language={settings.language}
-          />
-
-          <main className="main">
-            <Topbar
-              onAdd={openAddModal}
-              name={settings.name}
-              notifications={notifications}
-              isNotificationOpen={isNotificationOpen}
-              setIsNotificationOpen={setIsNotificationOpen}
-              onClearNotifications={clearNotifications}
+    <LanguageProvider language={currentLanguage}>
+      <>
+        {isAuthLoading ? (
+          <div className="login-page">
+            <div className="login-card">
+              <p>Loading ExpenseFlow...</p>
+            </div>
+          </div>
+        ) : (
+          <>
+            <Notification
+              notification={notification}
+              onClose={() => setNotification(null)}
             />
 
-            {isTransactionsLoading && (
-              <p role="status">Loading transactions...</p>
-            )}
-
-            {activePage === "dashboard" && (
-              <>
-                <SummaryCards
-                  totalIncome={totalIncome}
-                  totalExpenses={totalExpenses}
-                  balance={balance}
-                  totalTransactions={totalTransactions}
-                  currency={settings.currency}
+            {!user ? (
+              <Login onLogin={handleLogin} />
+            ) : (
+              <div className="app">
+                <Sidebar
+                  activePage={activePage}
+                  setActivePage={setActivePage}
+                  name={settings.name}
+                  onLogout={handleLogout}
+                  language={currentLanguage}
                 />
 
-                <section className="dashboard-grid">
-                  <RecentTransactions
-                    transactions={filteredTransactions}
-                    deleteTransaction={openDeleteModal}
-                    editTransaction={openEditModal}
-                    search={search}
-                    setSearch={setSearch}
-                    typeFilter={typeFilter}
-                    setTypeFilter={setTypeFilter}
-                    categoryFilter={categoryFilter}
-                    setCategoryFilter={setCategoryFilter}
-                    currency={settings.currency}
+                <main className="main">
+                  <Topbar
+                    onAdd={openAddModal}
+                    name={settings.name}
+                    notifications={notifications}
+                    isNotificationOpen={isNotificationOpen}
+                    setIsNotificationOpen={setIsNotificationOpen}
+                    onClearNotifications={clearNotifications}
                   />
 
-                  <div className="right-column">
+                  {isTransactionsLoading && (
+                    <p role="status">
+                      {currentLanguage === "fa"
+                        ? "در حال بارگذاری تراکنش‌ها..."
+                        : currentLanguage === "ps"
+                          ? "د راکړو ورکړو د بارولو په حال کې..."
+                          : "Loading transactions..."}
+                    </p>
+                  )}
+
+                  {activePage === "dashboard" && (
+                    <>
+                      <SummaryCards
+                        totalIncome={totalIncome}
+                        totalExpenses={totalExpenses}
+                        balance={balance}
+                        totalTransactions={totalTransactions}
+                        currency={settings.currency}
+                      />
+
+                      <section className="dashboard-grid">
+                        <RecentTransactions
+                          transactions={filteredTransactions}
+                          deleteTransaction={openDeleteModal}
+                          editTransaction={openEditModal}
+                          search={search}
+                          setSearch={setSearch}
+                          typeFilter={typeFilter}
+                          setTypeFilter={setTypeFilter}
+                          categoryFilter={categoryFilter}
+                          setCategoryFilter={setCategoryFilter}
+                          currency={settings.currency}
+                        />
+
+                        <div className="right-column">
+                          <ExpenseCategories
+                            transactions={transactions}
+                            totalExpenses={totalExpenses}
+                            currency={settings.currency}
+                          />
+                        </div>
+                      </section>
+                    </>
+                  )}
+
+                  {activePage === "transactions" && (
+                    <RecentTransactions
+                      transactions={filteredTransactions}
+                      deleteTransaction={openDeleteModal}
+                      editTransaction={openEditModal}
+                      search={search}
+                      setSearch={setSearch}
+                      typeFilter={typeFilter}
+                      setTypeFilter={setTypeFilter}
+                      categoryFilter={categoryFilter}
+                      setCategoryFilter={setCategoryFilter}
+                      currency={settings.currency}
+                    />
+                  )}
+
+                  {activePage === "categories" && (
                     <ExpenseCategories
                       transactions={transactions}
                       totalExpenses={totalExpenses}
                       currency={settings.currency}
                     />
-                  </div>
-                </section>
-              </>
+                  )}
+
+                  {activePage === "budgets" && (
+                    <Budgets
+                      currency={settings.currency}
+                      onNotify={showNotification}
+                    />
+                  )}
+
+                  {activePage === "debts" && (
+                    <Debts currency={settings.currency} />
+                  )}
+
+                  {activePage === "reports" && <Reports />}
+
+                  {activePage === "settings" && (
+                    <Settings
+                      settings={settings}
+                      setSettings={setSettings}
+                    />
+                  )}
+                </main>
+
+                <TransactionModal
+                  isOpen={isModalOpen}
+                  onClose={closeModal}
+                  formData={formData}
+                  setFormData={setFormData}
+                  onSubmit={handleSubmit}
+                  isEditing={Boolean(editingTransaction)}
+                />
+
+                <DeleteModal
+                  isOpen={isDeleteModalOpen}
+                  onClose={closeDeleteModal}
+                  onConfirm={deleteTransaction}
+                  transaction={deletingTransaction}
+                />
+              </div>
             )}
-
-            {activePage === "transactions" && (
-              <RecentTransactions
-                transactions={filteredTransactions}
-                deleteTransaction={openDeleteModal}
-                editTransaction={openEditModal}
-                search={search}
-                setSearch={setSearch}
-                typeFilter={typeFilter}
-                setTypeFilter={setTypeFilter}
-                categoryFilter={categoryFilter}
-                setCategoryFilter={setCategoryFilter}
-                currency={settings.currency}
-              />
-            )}
-
-            {activePage === "categories" && (
-              <ExpenseCategories
-                transactions={transactions}
-                totalExpenses={totalExpenses}
-                currency={settings.currency}
-              />
-            )}
-
-            {activePage === "budgets" && (
-              <Budgets
-                currency={settings.currency}
-                onNotify={showNotification}
-              />
-            )}
-
-            {activePage === "debts" && <Debts currency={settings.currency} />}
-
-            {activePage === "reports" && <Reports />}
-
-            {activePage === "settings" && (
-              <Settings settings={settings} setSettings={setSettings} />
-            )}
-          </main>
-
-          <TransactionModal
-            isOpen={isModalOpen}
-            onClose={closeModal}
-            formData={formData}
-            setFormData={setFormData}
-            onSubmit={handleSubmit}
-            isEditing={Boolean(editingTransaction)}
-          />
-
-          <DeleteModal
-            isOpen={isDeleteModalOpen}
-            onClose={closeDeleteModal}
-            onConfirm={deleteTransaction}
-            transaction={deletingTransaction}
-          />
-        </div>
-      )}
-    </>
+          </>
+        )}
+      </>
+    </LanguageProvider>
   );
 }
 

@@ -10,6 +10,12 @@ import {
   ArrowDownLeft,
   CalendarDays,
   MoreHorizontal,
+  Pencil,
+  Trash2,
+  Wallet,
+  History,
+  X,
+  CheckCircle2,
 } from "lucide-react";
 import { useState } from "react";
 import "./Debts.css";
@@ -23,6 +29,14 @@ const initialDebts = [
     amount: 15000,
     paid: 5000,
     dueDate: "2026-12-20",
+    payments: [
+      {
+        id: 101,
+        amount: 5000,
+        date: "2026-12-01",
+        note: "First payment",
+      },
+    ],
   },
   {
     id: 2,
@@ -32,6 +46,14 @@ const initialDebts = [
     amount: 10000,
     paid: 3000,
     dueDate: "2026-12-15",
+    payments: [
+      {
+        id: 102,
+        amount: 3000,
+        date: "2026-12-03",
+        note: "Partial payment",
+      },
+    ],
   },
   {
     id: 3,
@@ -41,42 +63,73 @@ const initialDebts = [
     amount: 8000,
     paid: 0,
     dueDate: "2026-11-25",
+    payments: [],
   },
 ];
+
+const emptyDebtForm = {
+  person: "",
+  description: "",
+  type: "owed",
+  amount: "",
+  dueDate: "",
+};
+
+const emptyPaymentForm = {
+  amount: "",
+  date: new Date().toISOString().split("T")[0],
+  note: "",
+};
 
 function Debts({ currency = "AFN" }) {
   const [debts, setDebts] = useState(initialDebts);
   const [activeTab, setActiveTab] = useState("all");
   const [search, setSearch] = useState("");
-  const [isModalOpen, setIsModalOpen] = useState(false);
 
-  const [formData, setFormData] = useState({
-    person: "",
-    description: "",
-    type: "owed",
-    amount: "",
-    dueDate: "",
-  });
+  const [activeModal, setActiveModal] = useState(null);
+  const [selectedDebt, setSelectedDebt] = useState(null);
+  const [activeMenu, setActiveMenu] = useState(null);
+
+  const [formData, setFormData] = useState(emptyDebtForm);
+  const [paymentForm, setPaymentForm] = useState(emptyPaymentForm);
+  const [paymentError, setPaymentError] = useState("");
 
   const formatMoney = (amount) =>
     new Intl.NumberFormat("en-US", {
-      maximumFractionDigits: 0,
+      maximumFractionDigits: 2,
     }).format(amount) + ` ${currency}`;
+
+  const getRemaining = (debt) =>
+    Math.max(0, debt.amount - debt.paid);
+
+  const isOverdue = (debt) => {
+    if (!debt.dueDate || getRemaining(debt) <= 0) {
+      return false;
+    }
+
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+
+    const dueDate = new Date(`${debt.dueDate}T00:00:00`);
+
+    return dueDate < today;
+  };
+
+  const getStatus = (debt) => {
+    if (getRemaining(debt) === 0) return "Paid";
+    if (isOverdue(debt)) return "Overdue";
+    return "Pending";
+  };
 
   const totalOwed = debts
     .filter((debt) => debt.type === "owed")
-    .reduce((sum, debt) => sum + debt.amount - debt.paid, 0);
+    .reduce((sum, debt) => sum + getRemaining(debt), 0);
 
   const totalOwe = debts
     .filter((debt) => debt.type === "owe")
-    .reduce((sum, debt) => sum + debt.amount - debt.paid, 0);
+    .reduce((sum, debt) => sum + getRemaining(debt), 0);
 
-  const overdueDebts = debts.filter(
-    (debt) =>
-      debt.dueDate &&
-      new Date(`${debt.dueDate}T00:00:00`) < new Date(new Date().toDateString()) &&
-      debt.amount > debt.paid
-  ).length;
+  const overdueDebts = debts.filter(isOverdue).length;
 
   const filteredDebts = debts.filter((debt) => {
     const matchesTab =
@@ -89,27 +142,166 @@ function Debts({ currency = "AFN" }) {
     return matchesTab && matchesSearch;
   });
 
-  const handleSubmit = (event) => {
+  const openAddModal = () => {
+    setSelectedDebt(null);
+    setFormData(emptyDebtForm);
+    setActiveModal("add");
+    setActiveMenu(null);
+  };
+
+  const openEditModal = (debt) => {
+    setSelectedDebt(debt);
+    setFormData({
+      person: debt.person,
+      description: debt.description,
+      type: debt.type,
+      amount: String(debt.amount),
+      dueDate: debt.dueDate || "",
+    });
+    setActiveModal("edit");
+    setActiveMenu(null);
+  };
+
+  const openPaymentModal = (debt) => {
+    setSelectedDebt(debt);
+    setPaymentForm(emptyPaymentForm);
+    setPaymentError("");
+    setActiveModal("payment");
+    setActiveMenu(null);
+  };
+
+  const openHistoryModal = (debt) => {
+    setSelectedDebt(debt);
+    setActiveModal("history");
+    setActiveMenu(null);
+  };
+
+  const openDeleteModal = (debt) => {
+    setSelectedDebt(debt);
+    setActiveModal("delete");
+    setActiveMenu(null);
+  };
+
+  const closeModal = () => {
+    setActiveModal(null);
+    setSelectedDebt(null);
+    setPaymentError("");
+  };
+
+  const handleDebtSubmit = (event) => {
     event.preventDefault();
 
-    const newDebt = {
+    const amount = Number(formData.amount);
+
+    if (
+      !formData.person.trim() ||
+      !Number.isFinite(amount) ||
+      amount <= 0
+    ) {
+      return;
+    }
+
+    if (activeModal === "edit" && selectedDebt) {
+      if (amount < selectedDebt.paid) {
+        return;
+      }
+
+      setDebts((current) =>
+        current.map((debt) =>
+          debt.id === selectedDebt.id
+            ? {
+                ...debt,
+                person: formData.person.trim(),
+                description: formData.description.trim(),
+                type: formData.type,
+                amount,
+                dueDate: formData.dueDate,
+              }
+            : debt
+        )
+      );
+    } else {
+      const newDebt = {
+        id: Date.now(),
+        person: formData.person.trim(),
+        description: formData.description.trim(),
+        type: formData.type,
+        amount,
+        paid: 0,
+        dueDate: formData.dueDate,
+        payments: [],
+      };
+
+      setDebts((current) => [newDebt, ...current]);
+    }
+
+    closeModal();
+  };
+
+  const handlePaymentSubmit = (event) => {
+    event.preventDefault();
+
+    if (!selectedDebt) return;
+
+    const amount = Number(paymentForm.amount);
+    const remaining = getRemaining(selectedDebt);
+
+    if (!Number.isFinite(amount) || amount <= 0) {
+      setPaymentError("Enter a valid payment amount.");
+      return;
+    }
+
+    if (amount > remaining) {
+      setPaymentError(
+        `Payment cannot exceed ${formatMoney(remaining)}.`
+      );
+      return;
+    }
+
+    const newPayment = {
       id: Date.now(),
-      ...formData,
-      amount: Number(formData.amount),
-      paid: 0,
+      amount,
+      date: paymentForm.date,
+      note: paymentForm.note.trim(),
     };
 
-    setDebts((current) => [newDebt, ...current]);
+    setDebts((current) =>
+      current.map((debt) =>
+        debt.id === selectedDebt.id
+          ? {
+              ...debt,
+              paid: debt.paid + amount,
+              payments: [...(debt.payments || []), newPayment],
+            }
+          : debt
+      )
+    );
 
-    setFormData({
-      person: "",
-      description: "",
-      type: "owed",
-      amount: "",
-      dueDate: "",
-    });
+    closeModal();
+  };
 
-    setIsModalOpen(false);
+  const handleDelete = () => {
+    if (!selectedDebt) return;
+
+    setDebts((current) =>
+      current.filter((debt) => debt.id !== selectedDebt.id)
+    );
+
+    closeModal();
+  };
+
+  const updateForm = (field, value) => {
+    setFormData((current) => ({
+      ...current,
+      [field]: value,
+    }));
+  };
+
+  const updatePaymentForm = (field, value) => {
+    setPaymentForm((current) => ({
+      ...current,
+      [field]: value,
+    }));
   };
 
   return (
@@ -124,10 +316,7 @@ function Debts({ currency = "AFN" }) {
           <p>Track money you owe and money owed to you.</p>
         </div>
 
-        <button
-          className="add-button"
-          onClick={() => setIsModalOpen(true)}
-        >
+        <button className="add-button" onClick={openAddModal}>
           <Plus size={17} />
           <span>Add New Debt</span>
         </button>
@@ -185,7 +374,9 @@ function Debts({ currency = "AFN" }) {
             <h3>All Debts</h3>
             <p>Manage and monitor your outstanding balances.</p>
           </div>
-          <span className="debt-count">{filteredDebts.length} Records</span>
+          <span className="debt-count">
+            {filteredDebts.length} Records
+          </span>
         </div>
 
         <div className="debts-toolbar">
@@ -227,24 +418,14 @@ function Debts({ currency = "AFN" }) {
                 <th>Remaining</th>
                 <th>Due Date</th>
                 <th>Status</th>
-                <th></th>
+                <th>Actions</th>
               </tr>
             </thead>
 
             <tbody>
               {filteredDebts.map((debt) => {
-                const remaining = debt.amount - debt.paid;
-                const isOverdue =
-                  debt.dueDate &&
-                  new Date(`${debt.dueDate}T00:00:00`) < new Date(new Date().toDateString()) &&
-                  remaining > 0;
-
-                const status =
-                  remaining === 0
-                    ? "Paid"
-                    : isOverdue
-                      ? "Overdue"
-                      : "Pending";
+                const remaining = getRemaining(debt);
+                const status = getStatus(debt);
 
                 return (
                   <tr key={debt.id}>
@@ -255,7 +436,7 @@ function Debts({ currency = "AFN" }) {
                         </div>
                         <div>
                           <strong>{debt.person}</strong>
-                          <span>{debt.description}</span>
+                          <span>{debt.description || "No description"}</span>
                         </div>
                       </div>
                     </td>
@@ -272,23 +453,69 @@ function Debts({ currency = "AFN" }) {
                     </td>
 
                     <td>{formatMoney(debt.amount)}</td>
-                    <td className="debt-paid">{formatMoney(debt.paid)}</td>
-                    <td className="debt-remaining">{formatMoney(remaining)}</td>
+                    <td className="debt-paid">
+                      {formatMoney(debt.paid)}
+                    </td>
+                    <td className="debt-remaining">
+                      {formatMoney(remaining)}
+                    </td>
+
                     <td>
                       <span className="debt-date">
                         <CalendarDays size={14} />
                         {debt.dueDate || "No date"}
                       </span>
                     </td>
+
                     <td>
                       <span className={`debt-status ${status.toLowerCase()}`}>
                         {status}
                       </span>
                     </td>
+
                     <td>
-                      <button className="debt-more-button" title="More options">
-                        <MoreHorizontal size={19} />
-                      </button>
+                      <div className="debt-actions">
+                        <button
+                          className="debt-more-button"
+                          title="More options"
+                          onClick={() =>
+                            setActiveMenu(
+                              activeMenu === debt.id ? null : debt.id
+                            )
+                          }
+                        >
+                          <MoreHorizontal size={19} />
+                        </button>
+
+                        {activeMenu === debt.id && (
+                          <div className="debt-action-menu">
+                            {remaining > 0 && (
+                              <button onClick={() => openPaymentModal(debt)}>
+                                <Wallet size={15} />
+                                Record Payment
+                              </button>
+                            )}
+
+                            <button onClick={() => openHistoryModal(debt)}>
+                              <History size={15} />
+                              Payment History
+                            </button>
+
+                            <button onClick={() => openEditModal(debt)}>
+                              <Pencil size={15} />
+                              Edit Debt
+                            </button>
+
+                            <button
+                              className="danger"
+                              onClick={() => openDeleteModal(debt)}
+                            >
+                              <Trash2 size={15} />
+                              Delete Debt
+                            </button>
+                          </div>
+                        )}
+                      </div>
                     </td>
                   </tr>
                 );
@@ -306,30 +533,32 @@ function Debts({ currency = "AFN" }) {
         </div>
       </div>
 
-      {isModalOpen && (
-        <div className="modal-overlay">
-          <div className="transaction-modal debt-modal">
+      {activeModal === "add" || activeModal === "edit" ? (
+        <div className="modal-overlay" onClick={closeModal}>
+          <div
+            className="transaction-modal debt-modal"
+            onClick={(event) => event.stopPropagation()}
+          >
             <div className="modal-header">
               <div>
-                <h2>Add New Debt</h2>
+                <h2>
+                  {activeModal === "edit" ? "Edit Debt" : "Add New Debt"}
+                </h2>
                 <p>Enter the details of your debt.</p>
               </div>
-              <button
-                className="modal-close"
-                onClick={() => setIsModalOpen(false)}
-              >
-                ×
+              <button className="modal-close" onClick={closeModal}>
+                <X size={19} />
               </button>
             </div>
 
-            <form onSubmit={handleSubmit}>
+            <form onSubmit={handleDebtSubmit}>
               <div className="form-group">
                 <label>Person Name</label>
                 <input
                   required
                   value={formData.person}
                   onChange={(event) =>
-                    setFormData({ ...formData, person: event.target.value })
+                    updateForm("person", event.target.value)
                   }
                   placeholder="Enter person's name"
                 />
@@ -340,7 +569,7 @@ function Debts({ currency = "AFN" }) {
                 <input
                   value={formData.description}
                   onChange={(event) =>
-                    setFormData({ ...formData, description: event.target.value })
+                    updateForm("description", event.target.value)
                   }
                   placeholder="What is this debt for?"
                 />
@@ -351,7 +580,7 @@ function Debts({ currency = "AFN" }) {
                 <select
                   value={formData.type}
                   onChange={(event) =>
-                    setFormData({ ...formData, type: event.target.value })
+                    updateForm("type", event.target.value)
                   }
                 >
                   <option value="owed">Money owed to me</option>
@@ -365,14 +594,19 @@ function Debts({ currency = "AFN" }) {
                   <input
                     required
                     type="number"
-                    min="0.01"
+                    min={selectedDebt?.paid || 0.01}
                     step="0.01"
                     value={formData.amount}
                     onChange={(event) =>
-                      setFormData({ ...formData, amount: event.target.value })
+                      updateForm("amount", event.target.value)
                     }
                     placeholder="0.00"
                   />
+                  {activeModal === "edit" && (
+                    <small>
+                      Amount cannot be less than {formatMoney(selectedDebt.paid)} already paid.
+                    </small>
+                  )}
                 </div>
 
                 <div className="form-group">
@@ -381,7 +615,7 @@ function Debts({ currency = "AFN" }) {
                     type="date"
                     value={formData.dueDate}
                     onChange={(event) =>
-                      setFormData({ ...formData, dueDate: event.target.value })
+                      updateForm("dueDate", event.target.value)
                     }
                   />
                 </div>
@@ -391,15 +625,199 @@ function Debts({ currency = "AFN" }) {
                 <button
                   type="button"
                   className="cancel-button"
-                  onClick={() => setIsModalOpen(false)}
+                  onClick={closeModal}
                 >
                   Cancel
                 </button>
                 <button type="submit" className="save-button">
-                  Save Debt
+                  {activeModal === "edit" ? "Save Changes" : "Save Debt"}
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      ) : null}
+
+      {activeModal === "payment" && selectedDebt && (
+        <div className="modal-overlay" onClick={closeModal}>
+          <div
+            className="transaction-modal debt-modal"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <div className="modal-header">
+              <div>
+                <h2>Record Payment</h2>
+                <p>
+                  {selectedDebt.type === "owed"
+                    ? `Record money received from ${selectedDebt.person}.`
+                    : `Record money paid to ${selectedDebt.person}.`}
+                </p>
+              </div>
+              <button className="modal-close" onClick={closeModal}>
+                <X size={19} />
+              </button>
+            </div>
+
+            <div className="debt-payment-balance">
+              <span>Remaining Balance</span>
+              <strong>{formatMoney(getRemaining(selectedDebt))}</strong>
+            </div>
+
+            <form onSubmit={handlePaymentSubmit}>
+              <div className="form-group">
+                <label>Payment Amount ({currency})</label>
+                <input
+                  required
+                  autoFocus
+                  type="number"
+                  min="0.01"
+                  max={getRemaining(selectedDebt)}
+                  step="0.01"
+                  value={paymentForm.amount}
+                  onChange={(event) => {
+                    updatePaymentForm("amount", event.target.value);
+                    setPaymentError("");
+                  }}
+                  placeholder="Enter payment amount"
+                />
+              </div>
+
+              <div className="form-group">
+                <label>Payment Date</label>
+                <input
+                  required
+                  type="date"
+                  value={paymentForm.date}
+                  onChange={(event) =>
+                    updatePaymentForm("date", event.target.value)
+                  }
+                />
+              </div>
+
+              <div className="form-group">
+                <label>Note (Optional)</label>
+                <input
+                  value={paymentForm.note}
+                  onChange={(event) =>
+                    updatePaymentForm("note", event.target.value)
+                  }
+                  placeholder="Payment details"
+                />
+              </div>
+
+              {paymentError && (
+                <p className="debt-form-error">{paymentError}</p>
+              )}
+
+              <div className="modal-actions">
+                <button
+                  type="button"
+                  className="cancel-button"
+                  onClick={closeModal}
+                >
+                  Cancel
+                </button>
+                <button type="submit" className="save-button">
+                  Confirm Payment
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {activeModal === "history" && selectedDebt && (
+        <div className="modal-overlay" onClick={closeModal}>
+          <div
+            className="transaction-modal debt-modal debt-history-modal"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <div className="modal-header">
+              <div>
+                <h2>Payment History</h2>
+                <p>
+                  {selectedDebt.person} · {selectedDebt.description || "Debt"}
+                </p>
+              </div>
+              <button className="modal-close" onClick={closeModal}>
+                <X size={19} />
+              </button>
+            </div>
+
+            <div className="debt-history-summary">
+              <div>
+                <span>Total Amount</span>
+                <strong>{formatMoney(selectedDebt.amount)}</strong>
+              </div>
+              <div>
+                <span>Total Paid</span>
+                <strong>{formatMoney(selectedDebt.paid)}</strong>
+              </div>
+              <div>
+                <span>Remaining</span>
+                <strong>{formatMoney(getRemaining(selectedDebt))}</strong>
+              </div>
+            </div>
+
+            <div className="debt-history-list">
+              {(selectedDebt.payments || []).length > 0 ? (
+                selectedDebt.payments.map((payment) => (
+                  <div className="debt-history-item" key={payment.id}>
+                    <div className="debt-history-icon">
+                      <CheckCircle2 size={17} />
+                    </div>
+                    <div className="debt-history-info">
+                      <strong>{formatMoney(payment.amount)}</strong>
+                      <span>{payment.note || "Payment recorded"}</span>
+                    </div>
+                    <time>{payment.date}</time>
+                  </div>
+                ))
+              ) : (
+                <div className="debt-history-empty">
+                  <History size={28} />
+                  <strong>No payments yet</strong>
+                  <span>Payment records will appear here.</span>
+                </div>
+              )}
+            </div>
+
+            <div className="modal-actions">
+              <button className="save-button" onClick={closeModal}>
+                Close
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {activeModal === "delete" && selectedDebt && (
+        <div className="modal-overlay" onClick={closeModal}>
+          <div
+            className="transaction-modal debt-delete-modal"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <div className="debt-delete-icon">
+              <Trash2 size={23} />
+            </div>
+            <h2>Delete Debt?</h2>
+            <p>
+              Are you sure you want to delete the debt record for{" "}
+              <strong>{selectedDebt.person}</strong>? Its payment history will
+              also be deleted.
+            </p>
+
+            <div className="modal-actions">
+              <button className="cancel-button" onClick={closeModal}>
+                Cancel
+              </button>
+              <button
+                className="debt-confirm-delete"
+                onClick={handleDelete}
+              >
+                Delete Debt
+              </button>
+            </div>
           </div>
         </div>
       )}

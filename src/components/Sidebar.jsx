@@ -16,10 +16,58 @@ function Sidebar({
   setActivePage,
   name,
   onLogout,
+  language = "en",
 }) {
-  const handleNavigation = (page) => {
-    setActivePage(page);
+  const translations = {
+    en: {
+      mainMenu: "MAIN MENU",
+      dashboard: "Dashboard",
+      transactions: "Transactions",
+      categories: "Categories",
+      budgets: "Budgets",
+      debts: "Debts",
+      reports: "Reports & Analytics",
+      settings: "SETTINGS",
+      personalAccount: "Personal Account",
+      logout: "Logout",
+    },
+    fa: {
+      mainMenu: "منوی اصلی",
+      dashboard: "داشبورد",
+      transactions: "تراکنش‌ها",
+      categories: "دسته‌بندی‌ها",
+      budgets: "بودجه‌بندی",
+      debts: "قرض‌ها",
+      reports: "گزارش‌ها و تحلیل‌ها",
+      settings: "تنظیمات",
+      personalAccount: "حساب شخصی",
+      logout: "خروج",
+    },
+    ps: {
+      mainMenu: "اصلي مېنو",
+      dashboard: "ډشبورډ",
+      transactions: "راکړې ورکړې",
+      categories: "کټګورۍ",
+      budgets: "بودیجه",
+      debts: "پورونه",
+      reports: "راپورونه او شننې",
+      settings: "تنظیمات",
+      personalAccount: "شخصي حساب",
+      logout: "وتل",
+    },
   };
+
+  const t = translations[language] || translations.en;
+  const isRTL = language === "fa" || language === "ps";
+
+  const navigationItems = [
+    { id: "dashboard", label: t.dashboard, icon: LayoutDashboard },
+    { id: "transactions", label: t.transactions, icon: ArrowLeftRight },
+    { id: "categories", label: t.categories, icon: ChartPie },
+    { id: "budgets", label: t.budgets, icon: Target },
+    { id: "debts", label: t.debts, icon: HandCoins },
+    { id: "reports", label: t.reports, icon: ChartNoAxesCombined },
+  ];
 
   const initials = name
     ? name
@@ -31,51 +79,17 @@ function Sidebar({
         .toUpperCase()
     : "AR";
 
-  const navigationItems = [
-    {
-      id: "dashboard",
-      label: "Dashboard",
-      icon: LayoutDashboard,
-    },
-    {
-      id: "transactions",
-      label: "Transactions",
-      icon: ArrowLeftRight,
-    },
-    {
-      id: "categories",
-      label: "Categories",
-      icon: ChartPie,
-    },
-    {
-      id: "budgets",
-      label: "Budgets",
-      icon: Target,
-    },
-    {
-      id: "debts",
-      label: "Debts",
-      icon: HandCoins,
-    },
-    {
-      id: "reports",
-      label: "Reports & Analytics",
-      icon: ChartNoAxesCombined,
-    },
-  ];
-
   return (
-    <aside className="sidebar">
+    <aside className={`sidebar ${isRTL ? "sidebar-rtl" : "sidebar-ltr"}`} dir={isRTL ? "rtl" : "ltr"}>
       <div className="logo">
         <div className="logo-icon">
           <Wallet size={21} />
         </div>
-
         <span>ExpenseFlow</span>
       </div>
 
       <nav className="nav">
-        <p className="nav-title">MAIN MENU</p>
+        <p className="nav-title">{t.mainMenu}</p>
 
         {navigationItems.map((item) => {
           const Icon = item.icon;
@@ -83,10 +97,8 @@ function Sidebar({
           return (
             <button
               key={item.id}
-              className={`nav-item ${
-                activePage === item.id ? "active" : ""
-              }`}
-              onClick={() => handleNavigation(item.id)}
+              className={`nav-item ${activePage === item.id ? "active" : ""}`}
+              onClick={() => setActivePage(item.id)}
             >
               <Icon size={18} />
               <span>{item.label}</span>
@@ -94,18 +106,14 @@ function Sidebar({
           );
         })}
 
-        <p className="nav-title settings-title">
-          SETTINGS
-        </p>
+        <p className="nav-title settings-title">{t.settings}</p>
 
         <button
-          className={`nav-item ${
-            activePage === "settings" ? "active" : ""
-          }`}
-          onClick={() => handleNavigation("settings")}
+          className={`nav-item ${activePage === "settings" ? "active" : ""}`}
+          onClick={() => setActivePage("settings")}
         >
           <Settings size={18} />
-          <span>Settings</span>
+          <span>{t.settings}</span>
         </button>
       </nav>
 
@@ -113,14 +121,15 @@ function Sidebar({
         <div className="profile-avatar">{initials}</div>
 
         <div className="profile-info">
-          <strong>{name}</strong>
-          <span>Personal Account</span>
+          <strong>{name || "User"}</strong>
+          <span>{t.personalAccount}</span>
         </div>
 
         <button
           className="logout-button"
           onClick={onLogout}
-          title="Logout"
+          title={t.logout}
+          aria-label={t.logout}
         >
           <LogOut size={17} />
         </button>

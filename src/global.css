@@ -2177,3 +2177,95 @@ body.light-theme .budget-month-picker input {
     padding: 26px 20px;
   }
 }
+
+/* RTL Layout */
+html[dir="rtl"] .sidebar {
+  left: auto;
+  right: 0;
+  border-right: none;
+  border-left: 1px solid var(--border);
+}
+
+html[dir="rtl"] .main {
+  margin-left: 0;
+  margin-right: 250px;
+}
+
+html[dir="rtl"] .transaction-amount {
+  text-align: left;
+}
+
+html[dir="rtl"] .transaction-actions {
+  justify-content: flex-start;
+}
+
+html[dir="rtl"] .notification-panel {
+  right: auto;
+  left: 0;
+}
+
+html[dir="rtl"] .logout-button {
+  margin-left: 0;
+  margin-right: auto;
+}
+
+/* Responsive RTL */
+@media (max-width: 850px) {
+  html[dir="rtl"] .sidebar {
+    left: auto;
+    right: 0;
+  }
+
+  html[dir="rtl"] .main {
+    margin-left: 0;
+    margin-right: 75px;
+  }
+}
+
+@media (max-width: 600px) {
+  html[dir="rtl"] .notification-panel {
+    left: 15px;
+    right: 15px;
+  }
+}
+
+.sidebar {
+  left: auto;
+  right: auto;
+}
+
+.sidebar.sidebar-ltr {
+  left: 0;
+  right: auto;
+  border-right: 1px solid var(--border);
+  border-left: none;
+}
+
+.sidebar.sidebar-rtl {
+  right: 0;
+  left: auto;
+  border-left: 1px solid var(--border);
+  border-right: none;
+}
+
+.main {
+  margin-left: 250px;
+  margin-right: 0;
+}
+
+body:has(.sidebar.sidebar-rtl) .main {
+  margin-right: 250px;
+  margin-left: 0;
+}
+
+@media (max-width: 850px) {
+  .main {
+    margin-left: 75px;
+    margin-right: 0;
+  }
+
+  body:has(.sidebar.sidebar-rtl) .main {
+    margin-right: 75px;
+    margin-left: 0;
+  }
+}

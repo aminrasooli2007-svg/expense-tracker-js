@@ -1,4 +1,3 @@
-
 import { useEffect, useState } from "react";
 import { api } from "./lib/api";
 
@@ -69,6 +68,7 @@ function App() {
       name: "",
       currency: "AFN",
       theme: "dark",
+      language: "en",
     };
 
     try {
@@ -114,9 +114,7 @@ function App() {
         const response = await api.transactions.getAll();
 
         if (!cancelled) {
-          setTransactions(
-            response.data.transactions.map(normalizeTransaction)
-          );
+          setTransactions(response.data.transactions.map(normalizeTransaction));
         }
       } catch (error) {
         if (!cancelled) {
@@ -141,10 +139,7 @@ function App() {
   }, [settings]);
 
   useEffect(() => {
-    localStorage.setItem(
-      "notifications",
-      JSON.stringify(notifications)
-    );
+    localStorage.setItem("notifications", JSON.stringify(notifications));
   }, [notifications]);
 
   useEffect(() => {
@@ -157,11 +152,19 @@ function App() {
   }, [user]);
 
   useEffect(() => {
-    document.body.classList.toggle(
-      "light-theme",
-      settings.theme === "light"
-    );
+    document.body.classList.toggle("light-theme", settings.theme === "light");
   }, [settings.theme]);
+
+  useEffect(() => {
+    const language = ["en", "fa", "ps"].includes(settings.language)
+      ? settings.language
+      : "en";
+
+    const isRTL = language === "fa" || language === "ps";
+
+    document.documentElement.lang = language;
+    document.documentElement.dir = isRTL ? "rtl" : "ltr";
+  }, [settings.language]);
 
   useEffect(() => {
     if (!notification) return;
@@ -203,10 +206,7 @@ function App() {
 
     const fullName = `${newUser.firstName} ${newUser.lastName}`;
 
-    showNotification(
-      `Welcome ${fullName}! You are logged in.`,
-      "login"
-    );
+    showNotification(`Welcome ${fullName}! You are logged in.`, "login");
   };
 
   const handleLogout = async () => {
@@ -223,10 +223,7 @@ function App() {
 
       setIsNotificationOpen(false);
 
-      showNotification(
-        "You have been logged out.",
-        "logout"
-      );
+      showNotification("You have been logged out.", "logout");
     } catch (error) {
       showNotification(error.message, "error");
     }
@@ -247,9 +244,7 @@ function App() {
   };
 
   const openEditModal = (id) => {
-    const transaction = transactions.find(
-      (item) => item.id === id
-    );
+    const transaction = transactions.find((item) => item.id === id);
 
     if (!transaction) return;
 
@@ -286,33 +281,29 @@ function App() {
       if (editingTransaction) {
         const response = await api.transactions.update(
           editingTransaction.id,
-          transactionData
+          transactionData,
         );
 
         const updatedTransaction = normalizeTransaction(
-          response.data.transaction
+          response.data.transaction,
         );
 
         setTransactions((currentTransactions) =>
           currentTransactions.map((transaction) =>
             transaction.id === updatedTransaction.id
               ? updatedTransaction
-              : transaction
-          )
+              : transaction,
+          ),
         );
 
         showNotification(
           `"${transactionData.title}" was updated successfully.`,
-          "edit"
+          "edit",
         );
       } else {
-        const response = await api.transactions.create(
-          transactionData
-        );
+        const response = await api.transactions.create(transactionData);
 
-        const newTransaction = normalizeTransaction(
-          response.data.transaction
-        );
+        const newTransaction = normalizeTransaction(response.data.transaction);
 
         setTransactions((currentTransactions) => [
           newTransaction,
@@ -321,7 +312,7 @@ function App() {
 
         showNotification(
           `"${transactionData.title}" was added successfully.`,
-          "success"
+          "success",
         );
       }
 
@@ -332,9 +323,7 @@ function App() {
   };
 
   const openDeleteModal = (id) => {
-    const transaction = transactions.find(
-      (item) => item.id === id
-    );
+    const transaction = transactions.find((item) => item.id === id);
 
     if (!transaction) return;
 
@@ -352,18 +341,14 @@ function App() {
 
       setTransactions((currentTransactions) =>
         currentTransactions.filter(
-          (transaction) =>
-            transaction.id !== deletingTransaction.id
-        )
+          (transaction) => transaction.id !== deletingTransaction.id,
+        ),
       );
 
       setIsDeleteModalOpen(false);
       setDeletingTransaction(null);
 
-      showNotification(
-        `"${deletedTitle}" was deleted successfully.`,
-        "delete"
-      );
+      showNotification(`"${deletedTitle}" was deleted successfully.`, "delete");
     } catch (error) {
       showNotification(error.message, "error");
     }
@@ -379,49 +364,34 @@ function App() {
     setIsNotificationOpen(false);
   };
 
-  const filteredTransactions = transactions.filter(
-    (transaction) => {
-      const matchesSearch = transaction.title
-        .toLowerCase()
-        .includes(search.toLowerCase());
+  const filteredTransactions = transactions.filter((transaction) => {
+    const matchesSearch = transaction.title
+      .toLowerCase()
+      .includes(search.toLowerCase());
 
-      const matchesType =
-        typeFilter === "all" ||
-        transaction.type === typeFilter;
+    const matchesType = typeFilter === "all" || transaction.type === typeFilter;
 
-      const matchesCategory =
-        categoryFilter === "all" ||
-        transaction.category === categoryFilter;
+    const matchesCategory =
+      categoryFilter === "all" || transaction.category === categoryFilter;
 
-      return (
-        matchesSearch &&
-        matchesType &&
-        matchesCategory
-      );
+    return matchesSearch && matchesType && matchesCategory;
+  });
+
+  const totalIncome = transactions.reduce((total, transaction) => {
+    if (transaction.type === "income") {
+      return total + transaction.amount;
     }
-  );
 
-  const totalIncome = transactions.reduce(
-    (total, transaction) => {
-      if (transaction.type === "income") {
-        return total + transaction.amount;
-      }
+    return total;
+  }, 0);
 
-      return total;
-    },
-    0
-  );
+  const totalExpenses = transactions.reduce((total, transaction) => {
+    if (transaction.type === "expense") {
+      return total + transaction.amount;
+    }
 
-  const totalExpenses = transactions.reduce(
-    (total, transaction) => {
-      if (transaction.type === "expense") {
-        return total + transaction.amount;
-      }
-
-      return total;
-    },
-    0
-  );
+    return total;
+  }, 0);
 
   const balance = totalIncome - totalExpenses;
   const totalTransactions = transactions.length;
@@ -452,6 +422,7 @@ function App() {
             setActivePage={setActivePage}
             name={settings.name}
             onLogout={handleLogout}
+            language={settings.language}
           />
 
           <main className="main">
@@ -533,19 +504,12 @@ function App() {
               />
             )}
 
-            {activePage === "debts" && (
-              <Debts currency={settings.currency} />
-            )}
+            {activePage === "debts" && <Debts currency={settings.currency} />}
 
-            {activePage === "reports" && (
-              <Reports />
-            )}
+            {activePage === "reports" && <Reports />}
 
             {activePage === "settings" && (
-              <Settings
-                settings={settings}
-                setSettings={setSettings}
-              />
+              <Settings settings={settings} setSettings={setSettings} />
             )}
           </main>
 

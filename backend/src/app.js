@@ -12,6 +12,7 @@ import authRoutes from "./routes/auth.routes.js";
 import transactionRoutes from "./routes/transaction.routes.js";
 import budgetRoutes from "./routes/budget.routes.js";
 import reportRoutes from "./routes/report.routes.js";
+import debtRoutes from "./routes/debt.routes.js";
 
 const app = express();
 
@@ -52,6 +53,7 @@ app.use("/api/auth", authRoutes);
 app.use("/api/transactions", transactionRoutes);
 app.use("/api/budgets", budgetRoutes);
 app.use("/api/reports", reportRoutes);
+app.use("/api/debts", debtRoutes);
 
 app.use((req, res) => {
   res.status(404).json({

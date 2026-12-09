@@ -9,7 +9,9 @@ export const getReports = async (req, res, next) => {
 
     res.status(200).json({
       success: true,
-      data: { report },
+      data: {
+        report,
+      },
     });
   } catch (error) {
     next(error);

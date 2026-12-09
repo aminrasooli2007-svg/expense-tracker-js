@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import {
   Wallet,
   TrendingUp,
+  TrendingDown,
   PiggyBank,
   Receipt,
   ArrowUpRight,
@@ -12,6 +13,9 @@ import {
   Lightbulb,
   CheckCircle2,
   Target,
+  HandCoins,
+  AlertCircle,
+  CreditCard,
 } from "lucide-react";
 
 import { api } from "../lib/api";
@@ -29,7 +33,9 @@ const categoryColors = [
 ];
 
 const formatMoney = (amount) =>
-  `${Number(amount || 0).toLocaleString("en-US")} AFN`;
+  `${Number(amount || 0).toLocaleString("en-US", {
+    maximumFractionDigits: 2,
+  })} AFN`;
 
 function StatCard({ title, amount, icon: Icon, note }) {
   return (
@@ -55,6 +61,7 @@ function Reports() {
   const [report, setReport] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [retryKey, setRetryKey] = useState(0);
 
   useEffect(() => {
     let active = true;
@@ -86,7 +93,7 @@ function Reports() {
     return () => {
       active = false;
     };
-  }, [period]);
+  }, [period, retryKey]);
 
   const summary = report?.summary || {
     totalIncome: 0,
@@ -94,6 +101,17 @@ function Reports() {
     balance: 0,
     savingsRate: 0,
     totalTransactions: 0,
+  };
+
+  const debtSummary = report?.debtSummary || {
+    totalOwedToMe: 0,
+    totalIOwe: 0,
+    netDebt: 0,
+    overdueDebts: 0,
+    overdueAmount: 0,
+    totalDebtPayments: 0,
+    paymentCount: 0,
+    totalDebtRecords: 0,
   };
 
   const chartData = report?.chartData || [];
@@ -129,6 +147,7 @@ function Reports() {
     return categoryData
       .map((category, index) => {
         const start = current;
+
         current +=
           (Number(category.amount || 0) / totalCategoryExpenses) *
           100;
@@ -145,12 +164,22 @@ function Reports() {
       ["ExpenseFlow Report"],
       ["Period", period],
       [],
-      ["Summary"],
+      ["Financial Summary"],
       ["Total Income (AFN)", totalIncome],
       ["Total Expenses (AFN)", totalExpenses],
       ["Net Balance (AFN)", balance],
       ["Savings Rate (%)", savingsRate],
       ["Total Transactions", summary.totalTransactions],
+      [],
+      ["Debt Summary"],
+      ["Owed to Me (AFN)", debtSummary.totalOwedToMe],
+      ["I Owe (AFN)", debtSummary.totalIOwe],
+      ["Net Debt (AFN)", debtSummary.netDebt],
+      ["Overdue Debts", debtSummary.overdueDebts],
+      ["Overdue Amount (AFN)", debtSummary.overdueAmount],
+      ["Debt Payments in Period (AFN)", debtSummary.totalDebtPayments],
+      ["Payment Count", debtSummary.paymentCount],
+      ["Total Debt Records", debtSummary.totalDebtRecords],
       [],
       ["Period", "Income (AFN)", "Expenses (AFN)"],
       ...chartData.map((item) => [
@@ -256,13 +285,11 @@ function Reports() {
             Unable to load report
           </h2>
 
-          <p className="report-panel-description">
-            {error}
-          </p>
+          <p className="report-panel-description">{error}</p>
 
           <button
             className="reports-export"
-            onClick={() => setPeriod((current) => current)}
+            onClick={() => setRetryKey((current) => current + 1)}
             style={{ marginTop: 16 }}
           >
             Try Again
@@ -300,6 +327,81 @@ function Reports() {
               icon={PiggyBank}
               note={`${summary.totalTransactions} transactions`}
             />
+          </div>
+
+          <div className="report-panel">
+            <div className="report-panel-header">
+              <div>
+                <h2 className="report-panel-title">
+                  Debt Overview
+                </h2>
+                <p className="report-panel-description">
+                  Current outstanding debts and payments during {periodLabel}.
+                </p>
+              </div>
+            </div>
+
+            <div className="reports-stats">
+              <StatCard
+                title="Owed to Me"
+                amount={formatMoney(debtSummary.totalOwedToMe)}
+                icon={TrendingUp}
+                note="Remaining money others owe you"
+              />
+
+              <StatCard
+                title="I Owe"
+                amount={formatMoney(debtSummary.totalIOwe)}
+                icon={TrendingDown}
+                note="Remaining money you owe others"
+              />
+
+              <StatCard
+                title="Net Debt"
+                amount={formatMoney(debtSummary.netDebt)}
+                icon={HandCoins}
+                note="Your net outstanding position"
+              />
+
+              <StatCard
+                title="Overdue Debts"
+                amount={String(debtSummary.overdueDebts)}
+                icon={AlertCircle}
+                note={`${formatMoney(debtSummary.overdueAmount)} overdue`}
+              />
+            </div>
+
+            <div className="report-overview-list">
+              <div className="report-overview-item">
+                <div className="report-overview-label">
+                  <span className="report-overview-name">
+                    <CreditCard size={15} />
+                    Debt Payments
+                  </span>
+
+                  <strong className="report-overview-value">
+                    {formatMoney(debtSummary.totalDebtPayments)}
+                  </strong>
+                </div>
+
+                <p className="report-panel-description">
+                  {debtSummary.paymentCount} payments recorded during {periodLabel}.
+                </p>
+              </div>
+
+              <div className="report-overview-item">
+                <div className="report-overview-label">
+                  <span className="report-overview-name">
+                    <HandCoins size={15} />
+                    Total Debt Records
+                  </span>
+
+                  <strong className="report-overview-value">
+                    {debtSummary.totalDebtRecords}
+                  </strong>
+                </div>
+              </div>
+            </div>
           </div>
 
           <div className="reports-main-grid">

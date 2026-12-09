@@ -1,6 +1,9 @@
 
 import prisma from "../config/prisma.js";
 
+const roundMoney = (value) =>
+  Math.round((Number(value) + Number.EPSILON) * 100) / 100;
+
 const getDateRange = (period) => {
   const now = new Date();
   const year = now.getUTCFullYear();
@@ -42,7 +45,6 @@ const createBuckets = (start, end, bucketType) => {
   const current = new Date(start);
 
   while (current < end) {
-    const bucketStart = new Date(current);
     const key =
       bucketType === "day"
         ? String(current.getUTCDate())
@@ -70,28 +72,102 @@ const createBuckets = (start, end, bucketType) => {
     } else {
       current.setUTCMonth(current.getUTCMonth() + 1);
     }
-
-    if (bucketStart >= end) break;
   }
 
   return buckets;
 };
 
+const getDebtSummary = (debts, paymentAggregate, now) => {
+  let totalOwedToMe = 0;
+  let totalIOwe = 0;
+  let overdueDebts = 0;
+  let overdueAmount = 0;
+
+  for (const debt of debts) {
+    const amount = Number(debt.amount);
+    const paid = Number(debt.paid);
+    const remaining = Math.max(0, amount - paid);
+
+    if (debt.direction === "owed") {
+      totalOwedToMe += remaining;
+    } else if (debt.direction === "owe") {
+      totalIOwe += remaining;
+    }
+
+    if (
+      remaining > 0 &&
+      debt.dueDate &&
+      new Date(debt.dueDate) < now
+    ) {
+      overdueDebts += 1;
+      overdueAmount += remaining;
+    }
+  }
+
+  return {
+    totalOwedToMe: roundMoney(totalOwedToMe),
+    totalIOwe: roundMoney(totalIOwe),
+    netDebt: roundMoney(totalOwedToMe - totalIOwe),
+    overdueDebts,
+    overdueAmount: roundMoney(overdueAmount),
+    totalDebtPayments: roundMoney(
+      Number(paymentAggregate._sum.amount || 0)
+    ),
+    paymentCount: paymentAggregate._count._all,
+    totalDebtRecords: debts.length,
+  };
+};
+
 export const getReport = async (userId, period = "year") => {
   const { start, end, bucketType } = getDateRange(period);
+  const now = new Date();
 
-  const transactions = await prisma.transaction.findMany({
-    where: {
-      userId,
-      date: {
-        gte: start,
-        lt: end,
+  const [
+    transactions,
+    debts,
+    paymentAggregate,
+  ] = await Promise.all([
+    prisma.transaction.findMany({
+      where: {
+        userId,
+        date: {
+          gte: start,
+          lt: end,
+        },
       },
-    },
-    orderBy: {
-      date: "asc",
-    },
-  });
+      orderBy: {
+        date: "asc",
+      },
+    }),
+
+    prisma.debt.findMany({
+      where: {
+        userId,
+      },
+      select: {
+        amount: true,
+        paid: true,
+        direction: true,
+        dueDate: true,
+      },
+    }),
+
+    prisma.debtPayment.aggregate({
+      where: {
+        userId,
+        date: {
+          gte: start,
+          lt: end,
+        },
+      },
+      _sum: {
+        amount: true,
+      },
+      _count: {
+        _all: true,
+      },
+    }),
+  ]);
 
   let totalIncome = 0;
   let totalExpenses = 0;
@@ -148,34 +224,41 @@ export const getReport = async (userId, period = "year") => {
 
   const savingsRate =
     totalIncome > 0
-      ? Math.round((balance / totalIncome) * 100 * 100) / 100
+      ? roundMoney((balance / totalIncome) * 100)
       : 0;
 
   const categoryData = Array.from(
     categoryTotals,
     ([name, amount]) => ({
       name,
-      amount: Math.round(amount * 100) / 100,
+      amount: roundMoney(amount),
       percentage:
         totalExpenses > 0
-          ? Math.round((amount / totalExpenses) * 10000) / 100
+          ? roundMoney((amount / totalExpenses) * 100)
           : 0,
     })
   ).sort((a, b) => b.amount - a.amount);
 
+  const debtSummary = getDebtSummary(
+    debts,
+    paymentAggregate,
+    now
+  );
+
   return {
     period,
     summary: {
-      totalIncome: Math.round(totalIncome * 100) / 100,
-      totalExpenses: Math.round(totalExpenses * 100) / 100,
-      balance: Math.round(balance * 100) / 100,
+      totalIncome: roundMoney(totalIncome),
+      totalExpenses: roundMoney(totalExpenses),
+      balance: roundMoney(balance),
       savingsRate,
       totalTransactions: transactions.length,
     },
+    debtSummary,
     chartData: buckets.map((bucket) => ({
       ...bucket,
-      income: Math.round(bucket.income * 100) / 100,
-      expenses: Math.round(bucket.expenses * 100) / 100,
+      income: roundMoney(bucket.income),
+      expenses: roundMoney(bucket.expenses),
     })),
     categoryData,
   };

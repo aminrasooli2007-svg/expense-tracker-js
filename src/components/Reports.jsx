@@ -1,5 +1,5 @@
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   Wallet,
   TrendingUp,
@@ -9,47 +9,29 @@ import {
   ArrowDownRight,
   Download,
   CalendarDays,
-  Utensils,
-  Car,
-  ShoppingBag,
-  Film,
-  Home,
-  CircleEllipsis,
   Lightbulb,
   CheckCircle2,
   Target,
 } from "lucide-react";
 
+import { api } from "../lib/api";
 import "./Reports.css";
 
-const monthlyData = [
-  { month: "Jan", income: 3200, expenses: 1800 },
-  { month: "Feb", income: 3800, expenses: 2100 },
-  { month: "Mar", income: 3400, expenses: 1950 },
-  { month: "Apr", income: 4200, expenses: 2500 },
-  { month: "May", income: 3900, expenses: 2200 },
-  { month: "Jun", income: 4600, expenses: 2800 },
-  { month: "Jul", income: 4300, expenses: 2400 },
-  { month: "Aug", income: 4900, expenses: 2900 },
-  { month: "Sep", income: 4500, expenses: 2650 },
-  { month: "Oct", income: 5200, expenses: 3100 },
-  { month: "Nov", income: 4800, expenses: 2700 },
-  { month: "Dec", income: 5700, expenses: 3600 },
-];
-
-const categoryData = [
-  { name: "Food & Dining", amount: 1250, color: "#635bdb", icon: Utensils },
-  { name: "Transportation", amount: 820, color: "#25bfa1", icon: Car },
-  { name: "Shopping", amount: 650, color: "#f4b740", icon: ShoppingBag },
-  { name: "Entertainment", amount: 430, color: "#ec79a8", icon: Film },
-  { name: "Housing", amount: 290, color: "#45b8e8", icon: Home },
-  { name: "Others", amount: 145, color: "#a78bfa", icon: CircleEllipsis },
+const categoryColors = [
+  "#635bdb",
+  "#25bfa1",
+  "#f4b740",
+  "#ec79a8",
+  "#45b8e8",
+  "#a78bfa",
+  "#f07845",
+  "#64748b",
 ];
 
 const formatMoney = (amount) =>
-  `${amount.toLocaleString("en-US")} AFN`;
+  `${Number(amount || 0).toLocaleString("en-US")} AFN`;
 
-function StatCard({ title, amount, change, positive, icon: Icon, note }) {
+function StatCard({ title, amount, icon: Icon, note }) {
   return (
     <article className="report-stat-card">
       <div className="report-stat-top">
@@ -62,14 +44,6 @@ function StatCard({ title, amount, change, positive, icon: Icon, note }) {
       <h3 className="report-stat-value">{amount}</h3>
 
       <div className="report-stat-bottom">
-        <span className={positive ? "report-positive" : "report-negative"}>
-          {positive ? (
-            <ArrowUpRight size={15} />
-          ) : (
-            <ArrowDownRight size={15} />
-          )}
-          {change}
-        </span>
         <span>{note}</span>
       </div>
     </article>
@@ -78,53 +52,128 @@ function StatCard({ title, amount, change, positive, icon: Icon, note }) {
 
 function Reports() {
   const [period, setPeriod] = useState("year");
+  const [report, setReport] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
 
-  const visibleData = useMemo(() => {
-    if (period === "month") return monthlyData.slice(-1);
-    if (period === "six") return monthlyData.slice(-6);
-    return monthlyData;
+  useEffect(() => {
+    let active = true;
+
+    const fetchReport = async () => {
+      try {
+        setLoading(true);
+        setError("");
+
+        const response = await api.reports.get(period);
+
+        if (active) {
+          setReport(response.data.report);
+        }
+      } catch (err) {
+        if (active) {
+          setError(err.message || "Failed to load report.");
+          setReport(null);
+        }
+      } finally {
+        if (active) {
+          setLoading(false);
+        }
+      }
+    };
+
+    fetchReport();
+
+    return () => {
+      active = false;
+    };
   }, [period]);
 
-  const totalIncome = 52500;
-  const totalExpenses = 33900;
-  const balance = totalIncome - totalExpenses;
-  const savingsRate = ((balance / totalIncome) * 100).toFixed(1);
+  const summary = report?.summary || {
+    totalIncome: 0,
+    totalExpenses: 0,
+    balance: 0,
+    savingsRate: 0,
+    totalTransactions: 0,
+  };
+
+  const chartData = report?.chartData || [];
+  const categoryData = report?.categoryData || [];
+
+  const totalIncome = Number(summary.totalIncome || 0);
+  const totalExpenses = Number(summary.totalExpenses || 0);
+  const balance = Number(summary.balance || 0);
+  const savingsRate = Number(summary.savingsRate || 0);
 
   const totalCategoryExpenses = categoryData.reduce(
-    (total, category) => total + category.amount,
+    (total, category) => total + Number(category.amount || 0),
     0
   );
 
-  const categoryGradient = useMemo(() => {
-    let current = 0;
-
-    return categoryData
-      .map((category) => {
-        const start = current;
-        current += (category.amount / totalCategoryExpenses) * 100;
-
-        return `${category.color} ${start}% ${current}%`;
-      })
-      .join(", ");
-  }, [totalCategoryExpenses]);
-
   const maxValue = Math.max(
-    ...visibleData.map((item) =>
-      Math.max(item.income, item.expenses)
+    1,
+    ...chartData.map((item) =>
+      Math.max(
+        Number(item.income || 0),
+        Number(item.expenses || 0)
+      )
     )
   );
 
+  const categoryGradient = useMemo(() => {
+    if (!categoryData.length || totalCategoryExpenses <= 0) {
+      return "#e9edf4 0% 100%";
+    }
+
+    let current = 0;
+
+    return categoryData
+      .map((category, index) => {
+        const start = current;
+        current +=
+          (Number(category.amount || 0) / totalCategoryExpenses) *
+          100;
+
+        return `${categoryColors[index % categoryColors.length]} ${start}% ${current}%`;
+      })
+      .join(", ");
+  }, [categoryData, totalCategoryExpenses]);
+
   const handleExport = () => {
+    if (!report) return;
+
     const rows = [
-      ["Month", "Income (AFN)", "Expenses (AFN)"],
-      ...visibleData.map((item) => [
-        item.month,
+      ["ExpenseFlow Report"],
+      ["Period", period],
+      [],
+      ["Summary"],
+      ["Total Income (AFN)", totalIncome],
+      ["Total Expenses (AFN)", totalExpenses],
+      ["Net Balance (AFN)", balance],
+      ["Savings Rate (%)", savingsRate],
+      ["Total Transactions", summary.totalTransactions],
+      [],
+      ["Period", "Income (AFN)", "Expenses (AFN)"],
+      ...chartData.map((item) => [
+        item.label,
         item.income,
         item.expenses,
       ]),
+      [],
+      ["Category", "Amount (AFN)", "Percentage (%)"],
+      ...categoryData.map((category) => [
+        category.name,
+        category.amount,
+        category.percentage,
+      ]),
     ];
 
-    const csv = rows.map((row) => row.join(",")).join("\n");
+    const csv = rows
+      .map((row) =>
+        row
+          .map((value) => `"${String(value ?? "").replace(/"/g, '""')}"`)
+          .join(",")
+      )
+      .join("\n");
 
     const blob = new Blob(["\uFEFF" + csv], {
       type: "text/csv;charset=utf-8;",
@@ -134,11 +183,20 @@ function Reports() {
     const link = document.createElement("a");
 
     link.href = url;
-    link.download = "expenseflow-report.csv";
+    link.download = `expenseflow-report-${period}.csv`;
     link.click();
 
     URL.revokeObjectURL(url);
   };
+
+  const topCategory = categoryData[0];
+
+  const periodLabel =
+    period === "month"
+      ? "this month"
+      : period === "six"
+        ? "the last six months"
+        : "this year";
 
   return (
     <section className="reports-page">
@@ -148,6 +206,7 @@ function Reports() {
             <div className="reports-title-icon">
               <TrendingUp size={22} />
             </div>
+
             <h1 className="reports-title">Reports & Analytics</h1>
           </div>
 
@@ -159,10 +218,12 @@ function Reports() {
         <div className="reports-actions">
           <div className="reports-select-wrapper">
             <CalendarDays size={16} />
+
             <select
               className="reports-select"
               value={period}
               onChange={(event) => setPeriod(event.target.value)}
+              disabled={loading}
             >
               <option value="month">This Month</option>
               <option value="six">Last 6 Months</option>
@@ -170,306 +231,396 @@ function Reports() {
             </select>
           </div>
 
-          <button className="reports-export" onClick={handleExport}>
+          <button
+            className="reports-export"
+            onClick={handleExport}
+            disabled={loading || !report}
+          >
             <Download size={16} />
             Export Report
           </button>
         </div>
       </div>
 
-      <div className="reports-stats">
-        <StatCard
-          title="Total Income"
-          amount={formatMoney(totalIncome)}
-          change="+12.8%"
-          positive={true}
-          icon={Wallet}
-          note="vs previous period"
-        />
+      {loading && (
+        <div className="report-panel">
+          <p className="report-panel-description">
+            Loading your financial report...
+          </p>
+        </div>
+      )}
 
-        <StatCard
-          title="Total Expenses"
-          amount={formatMoney(totalExpenses)}
-          change="+8.2%"
-          positive={false}
-          icon={Receipt}
-          note="vs previous period"
-        />
+      {!loading && error && (
+        <div className="report-panel">
+          <h2 className="report-panel-title">
+            Unable to load report
+          </h2>
 
-        <StatCard
-          title="Net Balance"
-          amount={formatMoney(balance)}
-          change="+16.4%"
-          positive={true}
-          icon={TrendingUp}
-          note="vs previous period"
-        />
+          <p className="report-panel-description">
+            {error}
+          </p>
 
-        <StatCard
-          title="Savings Rate"
-          amount={`${savingsRate}%`}
-          change="+4.5%"
-          positive={true}
-          icon={PiggyBank}
-          note="vs previous period"
-        />
-      </div>
+          <button
+            className="reports-export"
+            onClick={() => setPeriod((current) => current)}
+            style={{ marginTop: 16 }}
+          >
+            Try Again
+          </button>
+        </div>
+      )}
 
-      <div className="reports-main-grid">
-        <section className="report-panel">
-          <div className="report-panel-header">
-            <div>
-              <h2 className="report-panel-title">Income vs Expenses</h2>
-              <p className="report-panel-description">
-                Monthly financial overview
-              </p>
-            </div>
+      {!loading && !error && report && (
+        <>
+          <div className="reports-stats">
+            <StatCard
+              title="Total Income"
+              amount={formatMoney(totalIncome)}
+              icon={Wallet}
+              note="Income during selected period"
+            />
 
-            <div className="report-legend">
-              <span className="report-legend-item">
-                <span className="report-legend-dot income-dot" />
-                Income
-              </span>
+            <StatCard
+              title="Total Expenses"
+              amount={formatMoney(totalExpenses)}
+              icon={Receipt}
+              note="Expenses during selected period"
+            />
 
-              <span className="report-legend-item">
-                <span className="report-legend-dot expense-dot" />
-                Expenses
-              </span>
-            </div>
+            <StatCard
+              title="Net Balance"
+              amount={formatMoney(balance)}
+              icon={TrendingUp}
+              note="Income minus expenses"
+            />
+
+            <StatCard
+              title="Savings Rate"
+              amount={`${savingsRate.toFixed(1)}%`}
+              icon={PiggyBank}
+              note={`${summary.totalTransactions} transactions`}
+            />
           </div>
 
-          <div className="report-chart">
-            {visibleData.map((item) => (
-              <div className="report-chart-column" key={item.month}>
-                <div className="report-bars">
-                  <div
-                    className="report-bar report-bar-income"
-                    style={{
-                      height: `${(item.income / maxValue) * 100}%`,
-                    }}
-                    title={`Income: ${formatMoney(item.income)}`}
-                  />
+          <div className="reports-main-grid">
+            <section className="report-panel">
+              <div className="report-panel-header">
+                <div>
+                  <h2 className="report-panel-title">
+                    Income vs Expenses
+                  </h2>
 
-                  <div
-                    className="report-bar report-bar-expense"
-                    style={{
-                      height: `${(item.expenses / maxValue) * 100}%`,
-                    }}
-                    title={`Expenses: ${formatMoney(item.expenses)}`}
-                  />
+                  <p className="report-panel-description">
+                    Financial activity for {periodLabel}
+                  </p>
                 </div>
 
-                <span className="report-chart-label">
-                  {item.month}
-                </span>
-              </div>
-            ))}
-          </div>
-        </section>
+                <div className="report-legend">
+                  <span className="report-legend-item">
+                    <span className="report-legend-dot income-dot" />
+                    Income
+                  </span>
 
-        <section className="report-panel">
-          <div className="report-panel-header">
-            <div>
-              <h2 className="report-panel-title">
-                Spending by Category
-              </h2>
-              <p className="report-panel-description">
-                Breakdown of your expenses
-              </p>
-            </div>
-          </div>
-
-          <div className="report-donut-layout">
-            <div
-              className="report-donut"
-              style={{
-                background: `conic-gradient(${categoryGradient})`,
-              }}
-            >
-              <div className="report-donut-center">
-                <span className="report-donut-label">Total spent</span>
-                <strong className="report-donut-total">
-                  {totalCategoryExpenses.toLocaleString("en-US")}
-                </strong>
-                <span className="report-donut-currency">AFN</span>
-              </div>
-            </div>
-
-            <div className="report-category-list">
-              {categoryData.map((category) => (
-                <div className="report-category-row" key={category.name}>
-                  <div className="report-category-name">
-                    <span
-                      className="report-category-dot"
-                      style={{ background: category.color }}
-                    />
-                    <span>{category.name}</span>
-                  </div>
-
-                  <span className="report-category-amount">
-                    {category.amount.toLocaleString("en-US")}
+                  <span className="report-legend-item">
+                    <span className="report-legend-dot expense-dot" />
+                    Expenses
                   </span>
                 </div>
-              ))}
-            </div>
-          </div>
-        </section>
-      </div>
-
-      <div className="reports-bottom-grid">
-        <section className="report-panel">
-          <div className="report-panel-header">
-            <div>
-              <h2 className="report-panel-title">
-                Financial Overview
-              </h2>
-              <p className="report-panel-description">
-                Your money distribution for this period
-              </p>
-            </div>
-          </div>
-
-          <div className="report-overview-list">
-            <div className="report-overview-item">
-              <div className="report-overview-label">
-                <span className="report-overview-name">
-                  <ArrowDownRight size={15} />
-                  Income
-                </span>
-                <strong className="report-overview-value">
-                  {formatMoney(totalIncome)}
-                </strong>
               </div>
 
-              <div className="report-progress-track">
-                <div
-                  className="report-progress-fill income-fill"
-                  style={{ width: "100%" }}
-                />
-              </div>
-            </div>
+              {chartData.length > 0 ? (
+                <div className="report-chart">
+                  {chartData.map((item) => (
+                    <div
+                      className="report-chart-column"
+                      key={item.key}
+                    >
+                      <div className="report-bars">
+                        <div
+                          className="report-bar report-bar-income"
+                          style={{
+                            height: `${(Number(item.income || 0) / maxValue) * 100}%`,
+                          }}
+                          title={`Income: ${formatMoney(item.income)}`}
+                        />
 
-            <div className="report-overview-item">
-              <div className="report-overview-label">
-                <span className="report-overview-name">
-                  <ArrowUpRight size={15} />
-                  Expenses
-                </span>
-                <strong className="report-overview-value">
-                  {formatMoney(totalExpenses)}
-                </strong>
-              </div>
+                        <div
+                          className="report-bar report-bar-expense"
+                          style={{
+                            height: `${(Number(item.expenses || 0) / maxValue) * 100}%`,
+                          }}
+                          title={`Expenses: ${formatMoney(item.expenses)}`}
+                        />
+                      </div>
 
-              <div className="report-progress-track">
-                <div
-                  className="report-progress-fill expense-fill"
-                  style={{
-                    width: `${(totalExpenses / totalIncome) * 100}%`,
-                  }}
-                />
-              </div>
-            </div>
-
-            <div className="report-overview-item">
-              <div className="report-overview-label">
-                <span className="report-overview-name">
-                  <Wallet size={15} />
-                  Remaining
-                </span>
-                <strong className="report-overview-value">
-                  {formatMoney(balance)}
-                </strong>
-              </div>
-
-              <div className="report-progress-track">
-                <div
-                  className="report-progress-fill remaining-fill"
-                  style={{
-                    width: `${(balance / totalIncome) * 100}%`,
-                  }}
-                />
-              </div>
-            </div>
-          </div>
-        </section>
-
-        <section className="report-panel">
-          <div className="report-panel-header">
-            <div>
-              <h2 className="report-panel-title">Key Insights</h2>
-              <p className="report-panel-description">
-                Highlights from your financial activity
-              </p>
-            </div>
-          </div>
-
-          <div className="report-insights">
-            <div className="report-insight">
-              <div className="report-insight-icon">
-                <TrendingUp size={17} />
-              </div>
-
-              <div>
-                <h3 className="report-insight-title">
-                  Great savings progress
-                </h3>
-                <p className="report-insight-text">
-                  You saved {savingsRate}% of your total income during this period.
+                      <span className="report-chart-label">
+                        {item.label}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <p className="report-panel-description">
+                  No financial activity found for this period.
                 </p>
-              </div>
-            </div>
+              )}
+            </section>
 
-            <div className="report-insight">
-              <div className="report-insight-icon">
-                <Lightbulb size={17} />
+            <section className="report-panel">
+              <div className="report-panel-header">
+                <div>
+                  <h2 className="report-panel-title">
+                    Spending by Category
+                  </h2>
+
+                  <p className="report-panel-description">
+                    Breakdown of your expenses
+                  </p>
+                </div>
               </div>
 
-              <div>
-                <h3 className="report-insight-title">
-                  Food is your top category
-                </h3>
-                <p className="report-insight-text">
-                  Food & Dining accounts for{" "}
-                  {Math.round(
-                    (categoryData[0].amount / totalCategoryExpenses) * 100
+              <div className="report-donut-layout">
+                <div
+                  className="report-donut"
+                  style={{
+                    background: `conic-gradient(${categoryGradient})`,
+                  }}
+                >
+                  <div className="report-donut-center">
+                    <span className="report-donut-label">
+                      Total spent
+                    </span>
+
+                    <strong className="report-donut-total">
+                      {totalCategoryExpenses.toLocaleString("en-US")}
+                    </strong>
+
+                    <span className="report-donut-currency">
+                      AFN
+                    </span>
+                  </div>
+                </div>
+
+                <div className="report-category-list">
+                  {categoryData.length > 0 ? (
+                    categoryData.map((category, index) => (
+                      <div
+                        className="report-category-row"
+                        key={category.name}
+                      >
+                        <div className="report-category-name">
+                          <span
+                            className="report-category-dot"
+                            style={{
+                              background:
+                                categoryColors[index % categoryColors.length],
+                            }}
+                          />
+
+                          <span>{category.name}</span>
+                        </div>
+
+                        <span className="report-category-amount">
+                          {Number(category.amount || 0).toLocaleString("en-US")}
+                        </span>
+                      </div>
+                    ))
+                  ) : (
+                    <p className="report-panel-description">
+                      No expense categories found.
+                    </p>
                   )}
-                  % of your total expenses.
-                </p>
+                </div>
               </div>
-            </div>
-
-            <div className="report-insight">
-              <div className="report-insight-icon">
-                <CheckCircle2 size={17} />
-              </div>
-
-              <div>
-                <h3 className="report-insight-title">
-                  Positive balance
-                </h3>
-                <p className="report-insight-text">
-                  Your income is higher than your expenses in this period.
-                </p>
-              </div>
-            </div>
-
-            <div className="report-insight">
-              <div className="report-insight-icon">
-                <Target size={17} />
-              </div>
-
-              <div>
-                <h3 className="report-insight-title">
-                  Keep tracking your expenses
-                </h3>
-                <p className="report-insight-text">
-                  Reviewing your spending regularly helps you make better financial decisions.
-                </p>
-              </div>
-            </div>
+            </section>
           </div>
-        </section>
-      </div>
+
+          <div className="reports-bottom-grid">
+            <section className="report-panel">
+              <div className="report-panel-header">
+                <div>
+                  <h2 className="report-panel-title">
+                    Financial Overview
+                  </h2>
+
+                  <p className="report-panel-description">
+                    Your money distribution for {periodLabel}
+                  </p>
+                </div>
+              </div>
+
+              <div className="report-overview-list">
+                <div className="report-overview-item">
+                  <div className="report-overview-label">
+                    <span className="report-overview-name">
+                      <ArrowDownRight size={15} />
+                      Income
+                    </span>
+
+                    <strong className="report-overview-value">
+                      {formatMoney(totalIncome)}
+                    </strong>
+                  </div>
+
+                  <div className="report-progress-track">
+                    <div
+                      className="report-progress-fill income-fill"
+                      style={{ width: "100%" }}
+                    />
+                  </div>
+                </div>
+
+                <div className="report-overview-item">
+                  <div className="report-overview-label">
+                    <span className="report-overview-name">
+                      <ArrowUpRight size={15} />
+                      Expenses
+                    </span>
+
+                    <strong className="report-overview-value">
+                      {formatMoney(totalExpenses)}
+                    </strong>
+                  </div>
+
+                  <div className="report-progress-track">
+                    <div
+                      className="report-progress-fill expense-fill"
+                      style={{
+                        width: `${
+                          totalIncome > 0
+                            ? Math.min((totalExpenses / totalIncome) * 100, 100)
+                            : 0
+                        }%`,
+                      }}
+                    />
+                  </div>
+                </div>
+
+                <div className="report-overview-item">
+                  <div className="report-overview-label">
+                    <span className="report-overview-name">
+                      <Wallet size={15} />
+                      Remaining
+                    </span>
+
+                    <strong className="report-overview-value">
+                      {formatMoney(balance)}
+                    </strong>
+                  </div>
+
+                  <div className="report-progress-track">
+                    <div
+                      className="report-progress-fill remaining-fill"
+                      style={{
+                        width: `${
+                          totalIncome > 0
+                            ? Math.max(
+                                0,
+                                Math.min((balance / totalIncome) * 100, 100)
+                              )
+                            : 0
+                        }%`,
+                      }}
+                    />
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <section className="report-panel">
+              <div className="report-panel-header">
+                <div>
+                  <h2 className="report-panel-title">
+                    Key Insights
+                  </h2>
+
+                  <p className="report-panel-description">
+                    Highlights from your financial activity
+                  </p>
+                </div>
+              </div>
+
+              <div className="report-insights">
+                <div className="report-insight">
+                  <div className="report-insight-icon">
+                    <TrendingUp size={17} />
+                  </div>
+
+                  <div>
+                    <h3 className="report-insight-title">
+                      {savingsRate > 0
+                        ? "Positive savings"
+                        : "Review your spending"}
+                    </h3>
+
+                    <p className="report-insight-text">
+                      You saved {savingsRate.toFixed(1)}% of your income
+                      during {periodLabel}.
+                    </p>
+                  </div>
+                </div>
+
+                <div className="report-insight">
+                  <div className="report-insight-icon">
+                    <Lightbulb size={17} />
+                  </div>
+
+                  <div>
+                    <h3 className="report-insight-title">
+                      {topCategory
+                        ? `${topCategory.name} is your top category`
+                        : "No spending categories yet"}
+                    </h3>
+
+                    <p className="report-insight-text">
+                      {topCategory
+                        ? `${Number(topCategory.percentage || 0).toFixed(1)}% of your expenses are in this category.`
+                        : "Add expense transactions to see your spending breakdown."}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="report-insight">
+                  <div className="report-insight-icon">
+                    <CheckCircle2 size={17} />
+                  </div>
+
+                  <div>
+                    <h3 className="report-insight-title">
+                      {balance >= 0
+                        ? "Positive balance"
+                        : "Expenses exceed income"}
+                    </h3>
+
+                    <p className="report-insight-text">
+                      {balance >= 0
+                        ? "Your income is equal to or higher than your expenses."
+                        : "Your expenses are higher than your income during this period."}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="report-insight">
+                  <div className="report-insight-icon">
+                    <Target size={17} />
+                  </div>
+
+                  <div>
+                    <h3 className="report-insight-title">
+                      Track your progress
+                    </h3>
+
+                    <p className="report-insight-text">
+                      You have recorded {summary.totalTransactions} transactions
+                      during {periodLabel}.
+                    </p>
+                  </div>
+                </div>
+              </div>
+            </section>
+          </div>
+        </>
+      )}
     </section>
   );
 }

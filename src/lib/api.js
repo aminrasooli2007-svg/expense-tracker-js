@@ -16,9 +16,7 @@ const request = async (endpoint, options = {}) => {
   const data = await response.json();
 
   if (!response.ok) {
-    throw new Error(
-      data.message || "Something went wrong"
-    );
+    throw new Error(data.message || "Something went wrong");
   }
 
   return data;
@@ -87,5 +85,10 @@ export const api = {
       request(`/budgets/${id}`, {
         method: "DELETE",
       }),
+  },
+
+  reports: {
+    get: (period = "year") =>
+      request(`/reports?period=${encodeURIComponent(period)}`),
   },
 };

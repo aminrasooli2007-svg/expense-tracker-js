@@ -14,6 +14,7 @@ import DeleteModal from "./components/DeleteModal";
 import Settings from "./components/Settings";
 import Budgets from "./components/Budgets";
 import Reports from "./components/Reports";
+import Debts from "./components/Debts";
 
 const normalizeTransaction = (transaction) => ({
   ...transaction,
@@ -530,6 +531,10 @@ function App() {
                 currency={settings.currency}
                 onNotify={showNotification}
               />
+            )}
+
+            {activePage === "debts" && (
+              <Debts currency={settings.currency} />
             )}
 
             {activePage === "reports" && (

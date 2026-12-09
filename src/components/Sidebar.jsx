@@ -8,6 +8,7 @@ import {
   LogOut,
   Target,
   ChartNoAxesCombined,
+  HandCoins,
 } from "lucide-react";
 
 function Sidebar({
@@ -50,6 +51,11 @@ function Sidebar({
       id: "budgets",
       label: "Budgets",
       icon: Target,
+    },
+    {
+      id: "debts",
+      label: "Debts",
+      icon: HandCoins,
     },
     {
       id: "reports",

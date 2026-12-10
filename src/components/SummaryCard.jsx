@@ -6,37 +6,70 @@ import {
   List,
   ArrowUpRight,
 } from "lucide-react";
+import { useLanguage } from "../i18n/LanguageContext";
 
 const cardConfig = {
   balance: {
     icon: Wallet,
-    description: "Your current available balance",
     className: "balance",
-    label: "CURRENT BALANCE",
   },
   income: {
     icon: ArrowDownToLine,
-    description: "Total money received",
     className: "income",
-    label: "TOTAL INCOME",
   },
   expense: {
     icon: ArrowUpToLine,
-    description: "Total money spent",
     className: "expense",
-    label: "TOTAL EXPENSES",
   },
   transaction: {
     icon: List,
-    description: "All recorded transactions",
     className: "transaction",
-    label: "TRANSACTIONS",
+  },
+};
+
+const translations = {
+  en: {
+    balanceLabel: "CURRENT BALANCE",
+    balanceDescription: "Your current available balance",
+    incomeLabel: "TOTAL INCOME",
+    incomeDescription: "Total money received",
+    expenseLabel: "TOTAL EXPENSES",
+    expenseDescription: "Total money spent",
+    transactionLabel: "TRANSACTIONS",
+    transactionDescription: "All recorded transactions",
+  },
+  fa: {
+    balanceLabel: "موجودی فعلی",
+    balanceDescription: "موجودی قابل دسترس فعلی شما",
+    incomeLabel: "مجموع درآمد",
+    incomeDescription: "مجموع پول دریافت‌شده",
+    expenseLabel: "مجموع مصارف",
+    expenseDescription: "مجموع پول مصرف‌شده",
+    transactionLabel: "تراکنش‌ها",
+    transactionDescription: "تمام تراکنش‌های ثبت‌شده",
+  },
+  ps: {
+    balanceLabel: "اوسنی بیلانس",
+    balanceDescription: "ستاسو اوسنی موجود بیلانس",
+    incomeLabel: "ټول عاید",
+    incomeDescription: "د ترلاسه شویو پیسو مجموعه",
+    expenseLabel: "ټول لګښتونه",
+    expenseDescription: "د مصرف شویو پیسو مجموعه",
+    transactionLabel: "راکړې ورکړې",
+    transactionDescription: "ټولې ثبت شوې راکړې ورکړې",
   },
 };
 
 function SummaryCard({ title, amount, type, currency }) {
+  const { language } = useLanguage();
+  const text = translations[language] || translations.en;
+
   const config = cardConfig[type] || cardConfig.balance;
   const Icon = config.icon;
+
+  const label = text[`${type}Label`] || text.balanceLabel;
+  const description =
+    text[`${type}Description`] || text.balanceDescription;
 
   const formattedAmount = Number(amount || 0).toLocaleString("en-US", {
     minimumFractionDigits: 0,
@@ -221,7 +254,10 @@ function SummaryCard({ title, amount, type, currency }) {
         }
       `}</style>
 
-      <div className={`summary-card-modern ${config.className}`}>
+      <div
+        className={`summary-card-modern ${config.className}`}
+        dir={language === "en" ? "ltr" : "rtl"}
+      >
         <div className="modern-card-content">
           <div className="modern-card-top">
             <div className="modern-card-icon">
@@ -229,7 +265,7 @@ function SummaryCard({ title, amount, type, currency }) {
             </div>
 
             <span className="modern-card-label">
-              {config.label}
+              {label}
             </span>
           </div>
 
@@ -247,7 +283,7 @@ function SummaryCard({ title, amount, type, currency }) {
 
           <div className="modern-card-footer">
             <ArrowUpRight size={14} />
-            <span>{config.description}</span>
+            <span>{description}</span>
           </div>
         </div>
       </div>

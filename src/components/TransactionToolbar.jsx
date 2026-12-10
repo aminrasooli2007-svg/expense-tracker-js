@@ -1,4 +1,45 @@
+
 import { Search, SlidersHorizontal } from "lucide-react";
+import { useLanguage } from "../i18n/LanguageContext";
+
+const translations = {
+  en: {
+    search: "Search transactions...",
+    allTypes: "All Types",
+    income: "Income",
+    expense: "Expense",
+    allCategories: "All Categories",
+    food: "Food",
+    shopping: "Shopping",
+    transport: "Transport",
+    work: "Work",
+    technology: "Technology",
+  },
+  fa: {
+    search: "جستجوی تراکنش‌ها...",
+    allTypes: "همه انواع",
+    income: "درآمد",
+    expense: "مصرف",
+    allCategories: "همه دسته‌بندی‌ها",
+    food: "غذا",
+    shopping: "خرید",
+    transport: "حمل‌ونقل",
+    work: "کار",
+    technology: "تکنولوژی",
+  },
+  ps: {
+    search: "د راکړو ورکړو لټون...",
+    allTypes: "ټول ډولونه",
+    income: "عاید",
+    expense: "لګښت",
+    allCategories: "ټولې کټګورۍ",
+    food: "خواړه",
+    shopping: "پېرودنه",
+    transport: "ترانسپورت",
+    work: "کار",
+    technology: "ټکنالوژي",
+  },
+};
 
 function TransactionToolbar({
   search,
@@ -8,22 +49,26 @@ function TransactionToolbar({
   categoryFilter,
   setCategoryFilter,
 }) {
-  return (
-    <div className="transaction-toolbar">
+  const { language } = useLanguage();
+  const text = translations[language] || translations.en;
 
+  return (
+    <div
+      className="transaction-toolbar"
+      dir={language === "en" ? "ltr" : "rtl"}
+    >
       <div className="search-box">
         <Search size={18} />
 
         <input
           type="text"
-          placeholder="Search transactions..."
+          placeholder={text.search}
           value={search}
           onChange={(e) => setSearch(e.target.value)}
         />
       </div>
 
       <div className="filter-group">
-
         <div className="filter-select">
           <SlidersHorizontal size={17} />
 
@@ -31,9 +76,9 @@ function TransactionToolbar({
             value={typeFilter}
             onChange={(e) => setTypeFilter(e.target.value)}
           >
-            <option value="all">All Types</option>
-            <option value="income">Income</option>
-            <option value="expense">Expense</option>
+            <option value="all">{text.allTypes}</option>
+            <option value="income">{text.income}</option>
+            <option value="expense">{text.expense}</option>
           </select>
         </div>
 
@@ -42,16 +87,14 @@ function TransactionToolbar({
           value={categoryFilter}
           onChange={(e) => setCategoryFilter(e.target.value)}
         >
-          <option value="all">All Categories</option>
-          <option value="Food">Food</option>
-          <option value="Shopping">Shopping</option>
-          <option value="Transport">Transport</option>
-          <option value="Work">Work</option>
-          <option value="Technology">Technology</option>
+          <option value="all">{text.allCategories}</option>
+          <option value="Food">{text.food}</option>
+          <option value="Shopping">{text.shopping}</option>
+          <option value="Transport">{text.transport}</option>
+          <option value="Work">{text.work}</option>
+          <option value="Technology">{text.technology}</option>
         </select>
-
       </div>
-
     </div>
   );
 }

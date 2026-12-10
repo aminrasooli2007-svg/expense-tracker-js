@@ -224,6 +224,7 @@
 }
 
 .debts-table-wrapper {
+  position: relative;
   width: 100%;
   overflow-x: auto;
   border-radius: 0 0 var(--radius) var(--radius);
@@ -411,16 +412,16 @@
 }
 
 .debt-action-menu {
-  position: absolute;
-  z-index: 20;
-  top: 38px;
-  right: 0;
-  width: 185px;
+  position: fixed;
+  z-index: 10000;
+  width: 190px;
+  max-width: calc(100vw - 16px);
   padding: 6px;
   background: var(--sidebar);
   border: 1px solid var(--border);
   border-radius: 10px;
-  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.22);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.25);
+  animation: debt-menu-in 0.15s ease;
 }
 
 .debt-action-menu button {
@@ -428,15 +429,15 @@
   align-items: center;
   gap: 9px;
   width: 100%;
-  padding: 10px;
+  padding: 11px 10px;
   color: var(--text-secondary);
   background: transparent;
   border: none;
   border-radius: 7px;
   text-align: left;
-  font-size: 11px;
+  font-size: 12px;
   cursor: pointer;
-  transition: 0.2s ease;
+  transition: background 0.2s ease;
 }
 
 .debt-action-menu button:hover {
@@ -450,6 +451,18 @@
 
 .debt-action-menu button.danger:hover {
   background: var(--expense-soft);
+}
+
+@keyframes debt-menu-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 .debts-empty {

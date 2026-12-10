@@ -18,6 +18,7 @@ import {
   CheckCircle2,
 } from "lucide-react";
 import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { api } from "../lib/api";
 import { useLanguage } from "../i18n/LanguageContext";
 import "./Debts.css";
@@ -342,6 +343,10 @@ function Debts({ currency = "AFN" }) {
   const [activeModal, setActiveModal] = useState(null);
   const [selectedDebt, setSelectedDebt] = useState(null);
   const [activeMenu, setActiveMenu] = useState(null);
+  const [menuPosition, setMenuPosition] = useState({
+    top: 0,
+    left: 0,
+  });
 
   const [formData, setFormData] = useState(emptyDebtForm);
   const [paymentForm, setPaymentForm] = useState(emptyPaymentForm);
@@ -350,6 +355,31 @@ function Debts({ currency = "AFN" }) {
   useEffect(() => {
     loadDebts();
   }, []);
+
+  useEffect(() => {
+    if (activeMenu === null) return;
+
+    const handleOutsideClick = (event) => {
+      if (
+        !event.target.closest(".debt-action-menu") &&
+        !event.target.closest(".debt-more-button")
+      ) {
+        setActiveMenu(null);
+      }
+    };
+
+    const closeMenu = () => setActiveMenu(null);
+
+    document.addEventListener("pointerdown", handleOutsideClick);
+    window.addEventListener("resize", closeMenu);
+    window.addEventListener("scroll", closeMenu, true);
+
+    return () => {
+      document.removeEventListener("pointerdown", handleOutsideClick);
+      window.removeEventListener("resize", closeMenu);
+      window.removeEventListener("scroll", closeMenu, true);
+    };
+  }, [activeMenu]);
 
   const loadDebts = async () => {
     try {
@@ -418,6 +448,35 @@ function Debts({ currency = "AFN" }) {
 
     return matchesTab && matchesSearch;
   });
+
+  const toggleDebtMenu = (event, debtId) => {
+    if (activeMenu === debtId) {
+      setActiveMenu(null);
+      return;
+    }
+
+    const rect = event.currentTarget.getBoundingClientRect();
+    const menuWidth = 190;
+    const menuHeight = 190;
+
+    const left = Math.max(
+      8,
+      Math.min(
+        rect.right - menuWidth,
+        window.innerWidth - menuWidth - 8
+      )
+    );
+
+    const spaceBelow = window.innerHeight - rect.bottom;
+
+    const top =
+      spaceBelow >= menuHeight + 8
+        ? rect.bottom + 6
+        : Math.max(8, rect.top - menuHeight - 6);
+
+    setMenuPosition({ top, left });
+    setActiveMenu(debtId);
+  };
 
   const openAddModal = () => {
     setSelectedDebt(null);
@@ -756,43 +815,12 @@ function Debts({ currency = "AFN" }) {
                         <button
                           className="debt-more-button"
                           title={t("moreOptions")}
-                          onClick={() =>
-                            setActiveMenu(
-                              activeMenu === debt.id ? null : debt.id
-                            )
-                          }
+                          aria-label={t("moreOptions")}
+                          aria-expanded={activeMenu === debt.id}
+                          onClick={(event) => toggleDebtMenu(event, debt.id)}
                         >
                           <MoreHorizontal size={19} />
                         </button>
-
-                        {activeMenu === debt.id && (
-                          <div className="debt-action-menu">
-                            {remaining > 0 && (
-                              <button onClick={() => openPaymentModal(debt)}>
-                                <Wallet size={15} />
-                                {t("recordPayment")}
-                              </button>
-                            )}
-
-                            <button onClick={() => openHistoryModal(debt)}>
-                              <History size={15} />
-                              {t("paymentHistory")}
-                            </button>
-
-                            <button onClick={() => openEditModal(debt)}>
-                              <Pencil size={15} />
-                              {t("editDebt")}
-                            </button>
-
-                            <button
-                              className="danger"
-                              onClick={() => openDeleteModal(debt)}
-                            >
-                              <Trash2 size={15} />
-                              {t("deleteDebt")}
-                            </button>
-                          </div>
-                        )}
                       </div>
                     </td>
                   </tr>
@@ -816,6 +844,56 @@ function Debts({ currency = "AFN" }) {
           )}
         </div>
       </div>
+
+      {activeMenu !== null &&
+        createPortal(
+          <div
+            className="debt-action-menu"
+            style={{
+              top: `${menuPosition.top}px`,
+              left: `${menuPosition.left}px`,
+            }}
+            onClick={(event) => event.stopPropagation()}
+          >
+            {(() => {
+              const debt = debts.find((item) => item.id === activeMenu);
+
+              if (!debt) return null;
+
+              const remaining = getRemaining(debt);
+
+              return (
+                <>
+                  {remaining > 0 && (
+                    <button onClick={() => openPaymentModal(debt)}>
+                      <Wallet size={15} />
+                      {t("recordPayment")}
+                    </button>
+                  )}
+
+                  <button onClick={() => openHistoryModal(debt)}>
+                    <History size={15} />
+                    {t("paymentHistory")}
+                  </button>
+
+                  <button onClick={() => openEditModal(debt)}>
+                    <Pencil size={15} />
+                    {t("editDebt")}
+                  </button>
+
+                  <button
+                    className="danger"
+                    onClick={() => openDeleteModal(debt)}
+                  >
+                    <Trash2 size={15} />
+                    {t("deleteDebt")}
+                  </button>
+                </>
+              );
+            })()}
+          </div>,
+          document.body
+        )}
 
       {(activeModal === "add" || activeModal === "edit") && (
         <div className="modal-overlay" onClick={closeModal}>

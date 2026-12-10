@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 
 import { api } from "../lib/api";
+import { useLanguage } from "../i18n/LanguageContext";
 import "./Reports.css";
 
 const categoryColors = [
@@ -31,6 +32,81 @@ const categoryColors = [
   "#f07845",
   "#64748b",
 ];
+
+const categoryTranslations = {
+  fa: {
+    Food: "غذا",
+    Fooding: "غذا",
+    Shopping: "خرید",
+    Transport: "حمل‌ونقل",
+    Transportation: "حمل‌ونقل",
+    Health: "صحت",
+    Healthcare: "خدمات صحی",
+    Education: "آموزش",
+    Entertainment: "سرگرمی",
+    Bills: "قبض‌ها",
+    Housing: "مسکن",
+    Rent: "کرایه",
+    Travel: "سفر",
+    Groceries: "مواد غذایی",
+    Salary: "معاش",
+    Freelance: "کار آزاد",
+    Business: "تجارت",
+    Other: "سایر",
+    Others: "سایر",
+    Utilities: "خدمات شهری",
+    Restaurant: "رستورانت",
+    Restaurants: "رستورانت‌ها",
+    Clothes: "لباس",
+    Clothing: "پوشاک",
+    Personal: "شخصی",
+    Family: "خانواده",
+    Gifts: "هدایا",
+    Sports: "ورزش",
+    Technology: "تکنولوژی",
+    Internet: "اینترنت",
+    Phone: "تلفن",
+    Medical: "درمانی",
+    Savings: "پس‌انداز",
+    Investment: "سرمایه‌گذاری",
+  },
+  ps: {
+    Food: "خواړه",
+    Fooding: "خواړه",
+    Shopping: "پېرودنه",
+    Transport: "ترانسپورت",
+    Transportation: "ترانسپورت",
+    Health: "روغتیا",
+    Healthcare: "روغتیايي خدمتونه",
+    Education: "زده کړه",
+    Entertainment: "ساعتېري",
+    Bills: "بیلونه",
+    Housing: "کور",
+    Rent: "کرایه",
+    Travel: "سفر",
+    Groceries: "خوراکي توکي",
+    Salary: "معاش",
+    Freelance: "خپلواک کار",
+    Business: "سوداګري",
+    Other: "نور",
+    Others: "نور",
+    Utilities: "ښاري خدمات",
+    Restaurant: "رستورانت",
+    Restaurants: "رستورانتونه",
+    Clothes: "جامې",
+    Clothing: "کالي",
+    Personal: "شخصي",
+    Family: "کورنۍ",
+    Gifts: "ډالۍ",
+    Sports: "ورزش",
+    Technology: "ټکنالوژي",
+    Internet: "انټرنېټ",
+    Phone: "ټیلیفون",
+    Medical: "درملنه",
+    Savings: "سپما",
+    Investment: "پانګونه",
+  },
+};
 
 const formatMoney = (amount) =>
   `${Number(amount || 0).toLocaleString("en-US", {
@@ -57,6 +133,25 @@ function StatCard({ title, amount, icon: Icon, note }) {
 }
 
 function Reports() {
+  const { language } = useLanguage();
+
+  const currentLanguage = translations[language] ? language : "en";
+  const t = (key) =>
+    translations[currentLanguage][key] || translations.en[key] || key;
+
+  const isRTL = currentLanguage !== "en";
+
+  const translateCategory = (name) => {
+    if (!name || currentLanguage === "en") return name;
+
+    const normalizedName = String(name).trim();
+
+    return (
+      categoryTranslations[currentLanguage]?.[normalizedName] ||
+      normalizedName
+    );
+  };
+
   const [period, setPeriod] = useState("year");
   const [report, setReport] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -157,40 +252,47 @@ function Reports() {
       .join(", ");
   }, [categoryData, totalCategoryExpenses]);
 
+  const periodLabel =
+    period === "month"
+      ? t("thisMonth").toLowerCase()
+      : period === "six"
+        ? t("sixMonths").toLowerCase()
+        : t("thisYear").toLowerCase();
+
   const handleExport = () => {
     if (!report) return;
 
     const rows = [
       ["ExpenseFlow Report"],
-      ["Period", period],
+      [t("period"), periodLabel],
       [],
-      ["Financial Summary"],
-      ["Total Income (AFN)", totalIncome],
-      ["Total Expenses (AFN)", totalExpenses],
-      ["Net Balance (AFN)", balance],
-      ["Savings Rate (%)", savingsRate],
-      ["Total Transactions", summary.totalTransactions],
+      [t("financialSummary")],
+      [t("totalIncome") + " (AFN)", totalIncome],
+      [t("totalExpenses") + " (AFN)", totalExpenses],
+      [t("netBalance") + " (AFN)", balance],
+      [t("savingsRate") + " (%)", savingsRate],
+      [t("totalTransactions"), summary.totalTransactions],
       [],
-      ["Debt Summary"],
-      ["Owed to Me (AFN)", debtSummary.totalOwedToMe],
-      ["I Owe (AFN)", debtSummary.totalIOwe],
-      ["Net Debt (AFN)", debtSummary.netDebt],
-      ["Overdue Debts", debtSummary.overdueDebts],
-      ["Overdue Amount (AFN)", debtSummary.overdueAmount],
-      ["Debt Payments in Period (AFN)", debtSummary.totalDebtPayments],
-      ["Payment Count", debtSummary.paymentCount],
-      ["Total Debt Records", debtSummary.totalDebtRecords],
+      [t("debtSummary")],
+      [t("owedToMeExport"), debtSummary.totalOwedToMe],
+      [t("iOweExport"), debtSummary.totalIOwe],
+      [t("netDebtExport"), debtSummary.netDebt],
+      [t("overdueExport"), debtSummary.overdueDebts],
+      [t("overdueAmount"), debtSummary.overdueAmount],
+      [t("debtPaymentsExport"), debtSummary.totalDebtPayments],
+      [t("paymentCount"), debtSummary.paymentCount],
+      [t("debtRecords"), debtSummary.totalDebtRecords],
       [],
-      ["Period", "Income (AFN)", "Expenses (AFN)"],
+      [t("period"), t("incomeExport"), t("expensesExport")],
       ...chartData.map((item) => [
         item.label,
         item.income,
         item.expenses,
       ]),
       [],
-      ["Category", "Amount (AFN)", "Percentage (%)"],
+      [t("category"), t("amount"), t("percentage")],
       ...categoryData.map((category) => [
-        category.name,
+        translateCategory(category.name),
         category.amount,
         category.percentage,
       ]),
@@ -220,15 +322,8 @@ function Reports() {
 
   const topCategory = categoryData[0];
 
-  const periodLabel =
-    period === "month"
-      ? "this month"
-      : period === "six"
-        ? "the last six months"
-        : "this year";
-
   return (
-    <section className="reports-page">
+    <section className="reports-page" dir={isRTL ? "rtl" : "ltr"}>
       <div className="reports-heading">
         <div>
           <div className="reports-title-row">
@@ -236,12 +331,10 @@ function Reports() {
               <TrendingUp size={22} />
             </div>
 
-            <h1 className="reports-title">Reports & Analytics</h1>
+            <h1 className="reports-title">{t("title")}</h1>
           </div>
 
-          <p className="reports-subtitle">
-            Understand your financial performance and spending habits.
-          </p>
+          <p className="reports-subtitle">{t("subtitle")}</p>
         </div>
 
         <div className="reports-actions">
@@ -254,9 +347,9 @@ function Reports() {
               onChange={(event) => setPeriod(event.target.value)}
               disabled={loading}
             >
-              <option value="month">This Month</option>
-              <option value="six">Last 6 Months</option>
-              <option value="year">This Year</option>
+              <option value="month">{t("thisMonth")}</option>
+              <option value="six">{t("sixMonths")}</option>
+              <option value="year">{t("thisYear")}</option>
             </select>
           </div>
 
@@ -266,24 +359,20 @@ function Reports() {
             disabled={loading || !report}
           >
             <Download size={16} />
-            Export Report
+            {t("export")}
           </button>
         </div>
       </div>
 
       {loading && (
         <div className="report-panel">
-          <p className="report-panel-description">
-            Loading your financial report...
-          </p>
+          <p className="report-panel-description">{t("loading")}</p>
         </div>
       )}
 
       {!loading && error && (
         <div className="report-panel">
-          <h2 className="report-panel-title">
-            Unable to load report
-          </h2>
+          <h2 className="report-panel-title">{t("unable")}</h2>
 
           <p className="report-panel-description">{error}</p>
 
@@ -292,7 +381,7 @@ function Reports() {
             onClick={() => setRetryKey((current) => current + 1)}
             style={{ marginTop: 16 }}
           >
-            Try Again
+            {t("tryAgain")}
           </button>
         </div>
       )}
@@ -301,73 +390,71 @@ function Reports() {
         <>
           <div className="reports-stats">
             <StatCard
-              title="Total Income"
+              title={t("totalIncome")}
               amount={formatMoney(totalIncome)}
               icon={Wallet}
-              note="Income during selected period"
+              note={t("incomePeriod")}
             />
 
             <StatCard
-              title="Total Expenses"
+              title={t("totalExpenses")}
               amount={formatMoney(totalExpenses)}
               icon={Receipt}
-              note="Expenses during selected period"
+              note={t("expensesPeriod")}
             />
 
             <StatCard
-              title="Net Balance"
+              title={t("netBalance")}
               amount={formatMoney(balance)}
               icon={TrendingUp}
-              note="Income minus expenses"
+              note={t("incomeMinusExpenses")}
             />
 
             <StatCard
-              title="Savings Rate"
+              title={t("savingsRate")}
               amount={`${savingsRate.toFixed(1)}%`}
               icon={PiggyBank}
-              note={`${summary.totalTransactions} transactions`}
+              note={`${summary.totalTransactions} ${t("transactions")}`}
             />
           </div>
 
           <div className="report-panel">
             <div className="report-panel-header">
               <div>
-                <h2 className="report-panel-title">
-                  Debt Overview
-                </h2>
+                <h2 className="report-panel-title">{t("debtOverview")}</h2>
                 <p className="report-panel-description">
-                  Current outstanding debts and payments during {periodLabel}.
+                  {t("debtDescription")} {periodLabel}.
                 </p>
               </div>
             </div>
 
             <div className="reports-stats">
               <StatCard
-                title="Owed to Me"
+                title={t("owedToMe")}
                 amount={formatMoney(debtSummary.totalOwedToMe)}
                 icon={TrendingUp}
-                note="Remaining money others owe you"
+                note={t("owedDescription")}
               />
 
               <StatCard
-                title="I Owe"
+                title={t("iOwe")}
                 amount={formatMoney(debtSummary.totalIOwe)}
                 icon={TrendingDown}
-                note="Remaining money you owe others"
+                note={t("oweDescription")}
               />
 
               <StatCard
-                title="Net Debt"
+                title={t("netDebt")}
                 amount={formatMoney(debtSummary.netDebt)}
                 icon={HandCoins}
-                note="Your net outstanding position"
+                note={t("netDebtDescription")}
               />
 
               <StatCard
-                title="Overdue Debts"
+                title={t("overdueDebts")}
                 amount={String(debtSummary.overdueDebts)}
                 icon={AlertCircle}
-                note={`${formatMoney(debtSummary.overdueAmount)} overdue`}
+                note={`${formatMoney(debtSummary.overdueAmount)} ${t("overdue")}`}
               />
             </div>
 
@@ -376,7 +463,7 @@ function Reports() {
                 <div className="report-overview-label">
                   <span className="report-overview-name">
                     <CreditCard size={15} />
-                    Debt Payments
+                    {t("debtPayments")}
                   </span>
 
                   <strong className="report-overview-value">
@@ -385,7 +472,7 @@ function Reports() {
                 </div>
 
                 <p className="report-panel-description">
-                  {debtSummary.paymentCount} payments recorded during {periodLabel}.
+                  {debtSummary.paymentCount} {t("paymentsRecorded")} {periodLabel}.
                 </p>
               </div>
 
@@ -393,7 +480,7 @@ function Reports() {
                 <div className="report-overview-label">
                   <span className="report-overview-name">
                     <HandCoins size={15} />
-                    Total Debt Records
+                    {t("totalDebtRecords")}
                   </span>
 
                   <strong className="report-overview-value">
@@ -409,23 +496,23 @@ function Reports() {
               <div className="report-panel-header">
                 <div>
                   <h2 className="report-panel-title">
-                    Income vs Expenses
+                    {t("incomeVsExpenses")}
                   </h2>
 
                   <p className="report-panel-description">
-                    Financial activity for {periodLabel}
+                    {t("financialActivity")} {periodLabel}
                   </p>
                 </div>
 
                 <div className="report-legend">
                   <span className="report-legend-item">
                     <span className="report-legend-dot income-dot" />
-                    Income
+                    {t("income")}
                   </span>
 
                   <span className="report-legend-item">
                     <span className="report-legend-dot expense-dot" />
-                    Expenses
+                    {t("expenses")}
                   </span>
                 </div>
               </div>
@@ -443,7 +530,7 @@ function Reports() {
                           style={{
                             height: `${(Number(item.income || 0) / maxValue) * 100}%`,
                           }}
-                          title={`Income: ${formatMoney(item.income)}`}
+                          title={`${t("income")}: ${formatMoney(item.income)}`}
                         />
 
                         <div
@@ -451,7 +538,7 @@ function Reports() {
                           style={{
                             height: `${(Number(item.expenses || 0) / maxValue) * 100}%`,
                           }}
-                          title={`Expenses: ${formatMoney(item.expenses)}`}
+                          title={`${t("expenses")}: ${formatMoney(item.expenses)}`}
                         />
                       </div>
 
@@ -463,7 +550,7 @@ function Reports() {
                 </div>
               ) : (
                 <p className="report-panel-description">
-                  No financial activity found for this period.
+                  {t("noActivity")}
                 </p>
               )}
             </section>
@@ -472,11 +559,11 @@ function Reports() {
               <div className="report-panel-header">
                 <div>
                   <h2 className="report-panel-title">
-                    Spending by Category
+                    {t("spendingCategory")}
                   </h2>
 
                   <p className="report-panel-description">
-                    Breakdown of your expenses
+                    {t("spendingBreakdown")}
                   </p>
                 </div>
               </div>
@@ -490,7 +577,7 @@ function Reports() {
                 >
                   <div className="report-donut-center">
                     <span className="report-donut-label">
-                      Total spent
+                      {t("totalSpent")}
                     </span>
 
                     <strong className="report-donut-total">
@@ -519,7 +606,7 @@ function Reports() {
                             }}
                           />
 
-                          <span>{category.name}</span>
+                          <span>{translateCategory(category.name)}</span>
                         </div>
 
                         <span className="report-category-amount">
@@ -529,7 +616,7 @@ function Reports() {
                     ))
                   ) : (
                     <p className="report-panel-description">
-                      No expense categories found.
+                      {t("noCategories")}
                     </p>
                   )}
                 </div>
@@ -542,11 +629,11 @@ function Reports() {
               <div className="report-panel-header">
                 <div>
                   <h2 className="report-panel-title">
-                    Financial Overview
+                    {t("financialOverview")}
                   </h2>
 
                   <p className="report-panel-description">
-                    Your money distribution for {periodLabel}
+                    {t("moneyDistribution")} {periodLabel}
                   </p>
                 </div>
               </div>
@@ -556,7 +643,7 @@ function Reports() {
                   <div className="report-overview-label">
                     <span className="report-overview-name">
                       <ArrowDownRight size={15} />
-                      Income
+                      {t("income")}
                     </span>
 
                     <strong className="report-overview-value">
@@ -576,7 +663,7 @@ function Reports() {
                   <div className="report-overview-label">
                     <span className="report-overview-name">
                       <ArrowUpRight size={15} />
-                      Expenses
+                      {t("expenses")}
                     </span>
 
                     <strong className="report-overview-value">
@@ -602,7 +689,7 @@ function Reports() {
                   <div className="report-overview-label">
                     <span className="report-overview-name">
                       <Wallet size={15} />
-                      Remaining
+                      {t("remaining")}
                     </span>
 
                     <strong className="report-overview-value">
@@ -633,11 +720,11 @@ function Reports() {
               <div className="report-panel-header">
                 <div>
                   <h2 className="report-panel-title">
-                    Key Insights
+                    {t("keyInsights")}
                   </h2>
 
                   <p className="report-panel-description">
-                    Highlights from your financial activity
+                    {t("highlights")}
                   </p>
                 </div>
               </div>
@@ -651,13 +738,12 @@ function Reports() {
                   <div>
                     <h3 className="report-insight-title">
                       {savingsRate > 0
-                        ? "Positive savings"
-                        : "Review your spending"}
+                        ? t("positiveSavings")
+                        : t("reviewSpending")}
                     </h3>
 
                     <p className="report-insight-text">
-                      You saved {savingsRate.toFixed(1)}% of your income
-                      during {periodLabel}.
+                      {t("saved")} {savingsRate.toFixed(1)}% {t("ofIncome")} {periodLabel}.
                     </p>
                   </div>
                 </div>
@@ -670,14 +756,14 @@ function Reports() {
                   <div>
                     <h3 className="report-insight-title">
                       {topCategory
-                        ? `${topCategory.name} is your top category`
-                        : "No spending categories yet"}
+                        ? `${translateCategory(topCategory.name)} ${t("topCategory")}`
+                        : t("noSpending")}
                     </h3>
 
                     <p className="report-insight-text">
                       {topCategory
-                        ? `${Number(topCategory.percentage || 0).toFixed(1)}% of your expenses are in this category.`
-                        : "Add expense transactions to see your spending breakdown."}
+                        ? `${Number(topCategory.percentage || 0).toFixed(1)}% ${t("expensePercentage")}`
+                        : t("addExpenses")}
                     </p>
                   </div>
                 </div>
@@ -690,14 +776,14 @@ function Reports() {
                   <div>
                     <h3 className="report-insight-title">
                       {balance >= 0
-                        ? "Positive balance"
-                        : "Expenses exceed income"}
+                        ? t("positiveBalance")
+                        : t("expensesExceed")}
                     </h3>
 
                     <p className="report-insight-text">
                       {balance >= 0
-                        ? "Your income is equal to or higher than your expenses."
-                        : "Your expenses are higher than your income during this period."}
+                        ? t("balancePositive")
+                        : t("balanceNegative")}
                     </p>
                   </div>
                 </div>
@@ -709,12 +795,11 @@ function Reports() {
 
                   <div>
                     <h3 className="report-insight-title">
-                      Track your progress
+                      {t("trackProgress")}
                     </h3>
 
                     <p className="report-insight-text">
-                      You have recorded {summary.totalTransactions} transactions
-                      during {periodLabel}.
+                      {t("recorded")} {summary.totalTransactions} {t("transactions")} {t("during")} {periodLabel}.
                     </p>
                   </div>
                 </div>
@@ -726,5 +811,242 @@ function Reports() {
     </section>
   );
 }
+
+const translations = {
+  en: {
+    title: "Reports & Analytics",
+    subtitle: "Understand your financial performance and spending habits.",
+    thisMonth: "This Month",
+    sixMonths: "Last 6 Months",
+    thisYear: "This Year",
+    export: "Export Report",
+    loading: "Loading your financial report...",
+    unable: "Unable to load report",
+    tryAgain: "Try Again",
+    totalIncome: "Total Income",
+    totalExpenses: "Total Expenses",
+    netBalance: "Net Balance",
+    savingsRate: "Savings Rate",
+    incomePeriod: "Income during selected period",
+    expensesPeriod: "Expenses during selected period",
+    incomeMinusExpenses: "Income minus expenses",
+    transactions: "transactions",
+    debtOverview: "Debt Overview",
+    debtDescription: "Current outstanding debts and payments during",
+    owedToMe: "Owed to Me",
+    iOwe: "I Owe",
+    netDebt: "Net Debt",
+    overdueDebts: "Overdue Debts",
+    owedDescription: "Remaining money others owe you",
+    oweDescription: "Remaining money you owe others",
+    netDebtDescription: "Your net outstanding position",
+    overdue: "overdue",
+    debtPayments: "Debt Payments",
+    paymentsRecorded: "payments recorded during",
+    totalDebtRecords: "Total Debt Records",
+    incomeVsExpenses: "Income vs Expenses",
+    financialActivity: "Financial activity for",
+    income: "Income",
+    expenses: "Expenses",
+    noActivity: "No financial activity found for this period.",
+    spendingCategory: "Spending by Category",
+    spendingBreakdown: "Breakdown of your expenses",
+    totalSpent: "Total spent",
+    noCategories: "No expense categories found.",
+    financialOverview: "Financial Overview",
+    moneyDistribution: "Your money distribution for",
+    remaining: "Remaining",
+    keyInsights: "Key Insights",
+    highlights: "Highlights from your financial activity",
+    positiveSavings: "Positive savings",
+    reviewSpending: "Review your spending",
+    saved: "You saved",
+    ofIncome: "of your income during",
+    topCategory: "is your top category",
+    noSpending: "No spending categories yet",
+    expensePercentage: "of your expenses are in this category.",
+    addExpenses: "Add expense transactions to see your spending breakdown.",
+    positiveBalance: "Positive balance",
+    expensesExceed: "Expenses exceed income",
+    balancePositive: "Your income is equal to or higher than your expenses.",
+    balanceNegative: "Your expenses are higher than your income during this period.",
+    trackProgress: "Track your progress",
+    recorded: "You have recorded",
+    during: "during",
+    period: "Period",
+    financialSummary: "Financial Summary",
+    totalTransactions: "Total Transactions",
+    debtSummary: "Debt Summary",
+    owedToMeExport: "Owed to Me (AFN)",
+    iOweExport: "I Owe (AFN)",
+    netDebtExport: "Net Debt (AFN)",
+    overdueExport: "Overdue Debts",
+    overdueAmount: "Overdue Amount (AFN)",
+    debtPaymentsExport: "Debt Payments in Period (AFN)",
+    paymentCount: "Payment Count",
+    debtRecords: "Total Debt Records",
+    category: "Category",
+    amount: "Amount (AFN)",
+    percentage: "Percentage (%)",
+    incomeExport: "Income (AFN)",
+    expensesExport: "Expenses (AFN)",
+  },
+  fa: {
+    title: "گزارش‌ها و تحلیل‌ها",
+    subtitle: "عملکرد مالی و عادت‌های مصرفی خود را بررسی کنید.",
+    thisMonth: "این ماه",
+    sixMonths: "شش ماه گذشته",
+    thisYear: "امسال",
+    export: "خروجی گزارش",
+    loading: "در حال بارگذاری گزارش مالی...",
+    unable: "بارگذاری گزارش ناموفق بود",
+    tryAgain: "تلاش دوباره",
+    totalIncome: "مجموع درآمد",
+    totalExpenses: "مجموع مصارف",
+    netBalance: "موجودی خالص",
+    savingsRate: "نرخ پس‌انداز",
+    incomePeriod: "درآمد در دوره انتخاب‌شده",
+    expensesPeriod: "مصارف در دوره انتخاب‌شده",
+    incomeMinusExpenses: "درآمد منهای مصارف",
+    transactions: "تراکنش",
+    debtOverview: "نمای کلی بدهی‌ها",
+    debtDescription: "بدهی‌های باقی‌مانده و پرداخت‌ها در",
+    owedToMe: "طلب من",
+    iOwe: "بدهی من",
+    netDebt: "بدهی خالص",
+    overdueDebts: "بدهی‌های سررسیدشده",
+    owedDescription: "پول باقی‌مانده‌ای که دیگران به شما بدهکارند",
+    oweDescription: "پول باقی‌مانده‌ای که شما به دیگران بدهکارید",
+    netDebtDescription: "وضعیت خالص بدهی‌های باقی‌مانده شما",
+    overdue: "سررسیدشده",
+    debtPayments: "پرداخت‌های بدهی",
+    paymentsRecorded: "پرداخت ثبت‌شده در",
+    totalDebtRecords: "مجموع سوابق بدهی",
+    incomeVsExpenses: "درآمد در برابر مصارف",
+    financialActivity: "فعالیت مالی در",
+    income: "درآمد",
+    expenses: "مصارف",
+    noActivity: "برای این دوره فعالیت مالی ثبت نشده است.",
+    spendingCategory: "مصارف بر اساس دسته‌بندی",
+    spendingBreakdown: "جزئیات مصارف شما",
+    totalSpent: "مجموع مصرف",
+    noCategories: "هیچ دسته‌بندی مصرفی یافت نشد.",
+    financialOverview: "نمای کلی مالی",
+    moneyDistribution: "توزیع پول شما در",
+    remaining: "باقی‌مانده",
+    keyInsights: "نکات کلیدی",
+    highlights: "خلاصه‌ای از فعالیت مالی شما",
+    positiveSavings: "پس‌انداز مثبت",
+    reviewSpending: "مصارف خود را بررسی کنید",
+    saved: "شما به اندازه",
+    ofIncome: "درآمد خود را در دوره",
+    topCategory: "بیشترین مصرف شما در این دسته است",
+    noSpending: "هنوز دسته‌بندی مصرفی وجود ندارد",
+    expensePercentage: "از مجموع مصارف شما مربوط به این دسته است.",
+    addExpenses: "برای مشاهده جزئیات مصارف، تراکنش‌های مصرفی اضافه کنید.",
+    positiveBalance: "موجودی مثبت",
+    expensesExceed: "مصارف بیشتر از درآمد است",
+    balancePositive: "درآمد شما برابر یا بیشتر از مصارف شما است.",
+    balanceNegative: "مصارف شما در این دوره بیشتر از درآمدتان بوده است.",
+    trackProgress: "پیشرفت خود را دنبال کنید",
+    recorded: "شما",
+    during: "تراکنش در دوره",
+    period: "دوره",
+    financialSummary: "خلاصه مالی",
+    totalTransactions: "مجموع تراکنش‌ها",
+    debtSummary: "خلاصه بدهی‌ها",
+    owedToMeExport: "طلب من (AFN)",
+    iOweExport: "بدهی من (AFN)",
+    netDebtExport: "بدهی خالص (AFN)",
+    overdueExport: "بدهی‌های سررسیدشده",
+    overdueAmount: "مبلغ سررسیدشده (AFN)",
+    debtPaymentsExport: "پرداخت بدهی در این دوره (AFN)",
+    paymentCount: "تعداد پرداخت‌ها",
+    debtRecords: "مجموع سوابق بدهی",
+    category: "دسته‌بندی",
+    amount: "مبلغ (AFN)",
+    percentage: "درصد (%)",
+    incomeExport: "درآمد (AFN)",
+    expensesExport: "مصارف (AFN)",
+  },
+  ps: {
+    title: "راپورونه او شننې",
+    subtitle: "خپل مالي وضعیت او د لګښتونو عادتونه وڅېړئ.",
+    thisMonth: "دا میاشت",
+    sixMonths: "وروستي شپږ میاشتې",
+    thisYear: "سږ کال",
+    export: "راپور صادرول",
+    loading: "ستاسو مالي راپور پورته کېږي...",
+    unable: "د راپور پورته کول ناکام شول",
+    tryAgain: "بیا هڅه وکړئ",
+    totalIncome: "ټول عاید",
+    totalExpenses: "ټول لګښتونه",
+    netBalance: "خالص بیلانس",
+    savingsRate: "د سپما کچه",
+    incomePeriod: "په ټاکلې موده کې عاید",
+    expensesPeriod: "په ټاکلې موده کې لګښتونه",
+    incomeMinusExpenses: "عاید منفي لګښتونه",
+    transactions: "راکړې ورکړې",
+    debtOverview: "د پورونو لنډیز",
+    debtDescription: "اوسني پاتې پورونه او تادیات په",
+    owedToMe: "زما غوښتل کېدونکی پور",
+    iOwe: "زما پور",
+    netDebt: "خالص پور",
+    overdueDebts: "له وخته تېر پورونه",
+    owedDescription: "هغه پاتې پیسې چې نور یې تاسو ته پوروړي دي",
+    oweDescription: "هغه پاتې پیسې چې تاسو یې نورو ته پوروړي یاست",
+    netDebtDescription: "ستاسو د پاتې پورونو خالص وضعیت",
+    overdue: "له وخته تېر",
+    debtPayments: "د پور تادیات",
+    paymentsRecorded: "تادیات ثبت شوي په",
+    totalDebtRecords: "د پورونو ټول ریکارډونه",
+    incomeVsExpenses: "عاید د لګښتونو په مقابل کې",
+    financialActivity: "مالي فعالیت په",
+    income: "عاید",
+    expenses: "لګښتونه",
+    noActivity: "په دې موده کې هېڅ مالي فعالیت نه دی موندل شوی.",
+    spendingCategory: "د کټګورۍ له مخې لګښتونه",
+    spendingBreakdown: "ستاسو د لګښتونو وېش",
+    totalSpent: "ټول لګښت",
+    noCategories: "د لګښتونو هېڅ کټګوري ونه موندل شوه.",
+    financialOverview: "مالي لنډیز",
+    moneyDistribution: "ستاسو د پیسو وېش په",
+    remaining: "پاتې",
+    keyInsights: "مهم ټکي",
+    highlights: "ستاسو د مالي فعالیت مهم ټکي",
+    positiveSavings: "مثبت سپما",
+    reviewSpending: "خپل لګښتونه وڅېړئ",
+    saved: "تاسو د خپل عاید",
+    ofIncome: "سپما کړې ده په موده کې",
+    topCategory: "ستاسو د لګښتونو تر ټولو لویه کټګوري ده",
+    noSpending: "تر اوسه د لګښتونو کټګورۍ نشته",
+    expensePercentage: "ستاسو د ټولو لګښتونو سلنه په دې کټګورۍ کې ده.",
+    addExpenses: "د لګښتونو د وېش لیدلو لپاره د لګښتونو راکړې ورکړې اضافه کړئ.",
+    positiveBalance: "مثبت بیلانس",
+    expensesExceed: "لګښتونه له عاید څخه زیات دي",
+    balancePositive: "ستاسو عاید ستاسو له لګښتونو سره برابر یا زیات دی.",
+    balanceNegative: "په دې موده کې ستاسو لګښتونه له عاید څخه زیات دي.",
+    trackProgress: "خپل پرمختګ وڅارئ",
+    recorded: "تاسو ثبت کړي دي",
+    during: "راکړې ورکړې په موده کې",
+    period: "موده",
+    financialSummary: "مالي لنډیز",
+    totalTransactions: "د راکړې ورکړې ټول شمېر",
+    debtSummary: "د پورونو لنډیز",
+    owedToMeExport: "زما غوښتل کېدونکی پور (AFN)",
+    iOweExport: "زما پور (AFN)",
+    netDebtExport: "خالص پور (AFN)",
+    overdueExport: "له وخته تېر پورونه",
+    overdueAmount: "له وخته تېر پور اندازه (AFN)",
+    debtPaymentsExport: "په دې موده کې د پور تادیات (AFN)",
+    paymentCount: "د تادیاتو شمېر",
+    debtRecords: "د پورونو ټول ریکارډونه",
+    category: "کټګوري",
+    amount: "اندازه (AFN)",
+    percentage: "سلنه (%)",
+    incomeExport: "عاید (AFN)",
+    expensesExport: "لګښتونه (AFN)",
+  },
+};
 
 export default Reports;

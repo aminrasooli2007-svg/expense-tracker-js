@@ -1,5 +1,7 @@
+
 import { Bell, Plus } from "lucide-react";
 import NotificationPanel from "./NotificationPanel";
+import { useLanguage } from "../i18n/LanguageContext";
 
 function Topbar({
   onAdd,
@@ -9,24 +11,27 @@ function Topbar({
   setIsNotificationOpen,
   onClearNotifications,
 }) {
+  const { t, language } = useLanguage();
+
   const unreadCount = notifications.filter(
     (notification) => !notification.read
   ).length;
 
   const handleNotificationClick = () => {
-    setIsNotificationOpen(
-      !isNotificationOpen
-    );
+    setIsNotificationOpen(!isNotificationOpen);
   };
 
   return (
-    <header className="topbar">
+    <header
+      className="topbar"
+      dir={language === "en" ? "ltr" : "rtl"}
+    >
       <div>
         <p className="welcome">
-          Welcome back, {name} 👋
+          {t("welcome")}, {name} 👋
         </p>
 
-        <h1>Dashboard</h1>
+        <h1>{t("dashboard")}</h1>
       </div>
 
       <div className="topbar-actions">
@@ -34,15 +39,14 @@ function Topbar({
           <button
             className="icon-button"
             onClick={handleNotificationClick}
-            title="Notifications"
+            title={t("notifications")}
+            aria-label={t("notifications")}
           >
             <Bell size={19} />
 
             {unreadCount > 0 && (
               <span className="notification-badge">
-                {unreadCount > 9
-                  ? "9+"
-                  : unreadCount}
+                {unreadCount > 9 ? "9+" : unreadCount}
               </span>
             )}
           </button>
@@ -50,20 +54,15 @@ function Topbar({
           {isNotificationOpen && (
             <NotificationPanel
               notifications={notifications}
-              onClose={() =>
-                setIsNotificationOpen(false)
-              }
+              onClose={() => setIsNotificationOpen(false)}
               onClear={onClearNotifications}
             />
           )}
         </div>
 
-        <button
-          className="add-button"
-          onClick={onAdd}
-        >
+        <button className="add-button" onClick={onAdd}>
           <Plus size={18} />
-          <span>Add Transaction</span>
+          <span>{t("addTransaction")}</span>
         </button>
       </div>
     </header>

@@ -1,3 +1,4 @@
+
 import {
   CheckCircle2,
   LogIn,
@@ -7,12 +8,43 @@ import {
   Bell,
   X,
 } from "lucide-react";
+import { useLanguage } from "../i18n/LanguageContext";
+
+const panelTranslations = {
+  en: {
+    noNotifications: "No notifications",
+    notification: "notification",
+    notifications: "notifications",
+    clearAll: "Clear all",
+    close: "Close",
+    description: "Your notifications will appear here.",
+  },
+  fa: {
+    noNotifications: "اعلانی وجود ندارد",
+    notification: "اعلان",
+    notifications: "اعلان",
+    clearAll: "پاک کردن همه",
+    close: "بستن",
+    description: "اعلان‌های شما در اینجا نمایش داده می‌شوند.",
+  },
+  ps: {
+    noNotifications: "هیڅ خبرتیا نشته",
+    notification: "خبرتیا",
+    notifications: "خبرتیاوې",
+    clearAll: "ټولې پاکې کړه",
+    close: "بندول",
+    description: "ستاسو خبرتیاوې به دلته ښکاره شي.",
+  },
+};
 
 function NotificationPanel({
   notifications,
   onClose,
   onClear,
 }) {
+  const { t, language } = useLanguage();
+  const text = panelTranslations[language] || panelTranslations.en;
+
   const icons = {
     success: CheckCircle2,
     login: LogIn,
@@ -21,36 +53,37 @@ function NotificationPanel({
     edit: Pencil,
   };
 
+  const countLabel =
+    notifications.length === 1
+      ? text.notification
+      : text.notifications;
+
   return (
-    <div className="notification-panel">
+    <div
+      className="notification-panel"
+      dir={language === "en" ? "ltr" : "rtl"}
+    >
       <div className="notification-panel-header">
         <div>
-          <h3>Notifications</h3>
+          <h3>{t("notifications")}</h3>
           <p>
             {notifications.length === 0
-              ? "No notifications"
-              : `${notifications.length} notification${
-                  notifications.length > 1
-                    ? "s"
-                    : ""
-                }`}
+              ? text.noNotifications
+              : `${notifications.length} ${countLabel}`}
           </p>
         </div>
 
         <div className="notification-panel-actions">
           {notifications.length > 0 && (
-            <button
-              onClick={onClear}
-              title="Clear all"
-            >
-              Clear all
+            <button onClick={onClear} title={text.clearAll}>
+              {text.clearAll}
             </button>
           )}
 
           <button
             className="notification-close"
             onClick={onClose}
-            title="Close"
+            title={text.close}
           >
             <X size={17} />
           </button>
@@ -64,24 +97,19 @@ function NotificationPanel({
               <Bell size={22} />
             </div>
 
-            <strong>No notifications</strong>
+            <strong>{text.noNotifications}</strong>
 
-            <span>
-              Your notifications will appear here.
-            </span>
+            <span>{text.description}</span>
           </div>
         ) : (
           notifications.map((notification) => {
             const Icon =
-              icons[notification.type] ||
-              CheckCircle2;
+              icons[notification.type] || CheckCircle2;
 
             return (
               <div
                 className={`notification-item ${
-                  notification.read
-                    ? "read"
-                    : "unread"
+                  notification.read ? "read" : "unread"
                 }`}
                 key={notification.id}
               >
@@ -91,10 +119,7 @@ function NotificationPanel({
 
                 <div className="notification-item-content">
                   <p>{notification.message}</p>
-
-                  <span>
-                    {notification.time}
-                  </span>
+                  <span>{notification.time}</span>
                 </div>
               </div>
             );

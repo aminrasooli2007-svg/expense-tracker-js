@@ -23,6 +23,36 @@ const normalizeTransaction = (transaction) => ({
   date: new Date(transaction.date).toISOString().split("T")[0],
 });
 
+const notificationTranslations = {
+  en: {
+    welcome: (name) => `Welcome ${name}! You are logged in.`,
+    logout: "You have been logged out.",
+    added: (title) => `"${title}" was added successfully.`,
+    updated: (title) => `"${title}" was updated successfully.`,
+    deleted: (title) => `"${title}" was deleted successfully.`,
+    loading: "Loading transactions...",
+    loadingApp: "Loading ExpenseFlow...",
+  },
+  fa: {
+    welcome: (name) => `خوش آمدید ${name}! ورود شما موفقانه انجام شد.`,
+    logout: "شما از حساب خود خارج شدید.",
+    added: (title) => `تراکنش «${title}» با موفقیت اضافه شد.`,
+    updated: (title) => `تراکنش «${title}» با موفقیت ویرایش شد.`,
+    deleted: (title) => `تراکنش «${title}» با موفقیت حذف شد.`,
+    loading: "در حال بارگذاری تراکنش‌ها...",
+    loadingApp: "در حال بارگذاری ExpenseFlow...",
+  },
+  ps: {
+    welcome: (name) => `ښه راغلاست ${name}! تاسو بریالي ننوتل.`,
+    logout: "تاسو له خپل حساب څخه ووتلئ.",
+    added: (title) => `راکړه ورکړه «${title}» په بریالیتوب اضافه شوه.`,
+    updated: (title) => `راکړه ورکړه «${title}» په بریالیتوب بدله شوه.`,
+    deleted: (title) => `راکړه ورکړه «${title}» په بریالیتوب حذف شوه.`,
+    loading: "د راکړو ورکړو د بارولو په حال کې...",
+    loadingApp: "ExpenseFlow د بارولو په حال کې...",
+  },
+};
+
 function App() {
   const [user, setUser] = useState(null);
   const [isAuthLoading, setIsAuthLoading] = useState(true);
@@ -95,6 +125,14 @@ function App() {
       return defaultSettings;
     }
   });
+
+  const currentLanguage = ["en", "fa", "ps"].includes(settings.language)
+    ? settings.language
+    : "en";
+
+  const notificationText =
+    notificationTranslations[currentLanguage] ||
+    notificationTranslations.en;
 
   const showNotification = (message, type = "success") => {
     const newNotification = {
@@ -213,7 +251,7 @@ function App() {
 
     const fullName = `${newUser.firstName} ${newUser.lastName}`;
 
-    showNotification(`Welcome ${fullName}! You are logged in.`, "login");
+    showNotification(notificationText.welcome(fullName), "login");
   };
 
   const handleLogout = async () => {
@@ -230,7 +268,7 @@ function App() {
 
       setIsNotificationOpen(false);
 
-      showNotification("You have been logged out.", "logout");
+      showNotification(notificationText.logout, "logout");
     } catch (error) {
       showNotification(error.message, "error");
     }
@@ -304,7 +342,7 @@ function App() {
         );
 
         showNotification(
-          `"${transactionData.title}" was updated successfully.`,
+          notificationText.updated(transactionData.title),
           "edit",
         );
       } else {
@@ -320,7 +358,7 @@ function App() {
         ]);
 
         showNotification(
-          `"${transactionData.title}" was added successfully.`,
+          notificationText.added(transactionData.title),
           "success",
         );
       }
@@ -358,7 +396,7 @@ function App() {
       setDeletingTransaction(null);
 
       showNotification(
-        `"${deletedTitle}" was deleted successfully.`,
+        notificationText.deleted(deletedTitle),
         "delete",
       );
     } catch (error) {
@@ -406,17 +444,13 @@ function App() {
   const balance = totalIncome - totalExpenses;
   const totalTransactions = transactions.length;
 
-  const currentLanguage = ["en", "fa", "ps"].includes(settings.language)
-    ? settings.language
-    : "en";
-
   return (
     <LanguageProvider language={currentLanguage}>
       <>
         {isAuthLoading ? (
           <div className="login-page">
             <div className="login-card">
-              <p>Loading ExpenseFlow...</p>
+              <p>{notificationText.loadingApp}</p>
             </div>
           </div>
         ) : (
@@ -449,13 +483,7 @@ function App() {
                   />
 
                   {isTransactionsLoading && (
-                    <p role="status">
-                      {currentLanguage === "fa"
-                        ? "در حال بارگذاری تراکنش‌ها..."
-                        : currentLanguage === "ps"
-                          ? "د راکړو ورکړو د بارولو په حال کې..."
-                          : "Loading transactions..."}
-                    </p>
+                    <p role="status">{notificationText.loading}</p>
                   )}
 
                   {activePage === "dashboard" && (

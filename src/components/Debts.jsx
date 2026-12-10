@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { api } from "../lib/api";
+import { useLanguage } from "../i18n/LanguageContext";
 import "./Debts.css";
 
 const emptyDebtForm = {
@@ -33,6 +34,264 @@ const emptyPaymentForm = {
   amount: "",
   date: new Date().toISOString().split("T")[0],
   note: "",
+};
+
+const translations = {
+  en: {
+    financialManagement: "FINANCIAL MANAGEMENT",
+    title: "Debts Management",
+    subtitle: "Track money you owe and money owed to you.",
+    addDebt: "Add New Debt",
+    owedToMe: "Owed to Me",
+    iOwe: "I Owe",
+    netDebt: "Net Debt",
+    overdueDebts: "Overdue Debts",
+    moneyToReceive: "Money people need to pay you",
+    moneyToPay: "Money you need to pay others",
+    netPosition: "Your remaining net position",
+    overdueDescription: "Unpaid debts past due date",
+    allDebts: "All Debts",
+    manageBalances: "Manage and monitor your outstanding balances.",
+    records: "Records",
+    search: "Search debts...",
+    person: "Person",
+    type: "Type",
+    totalAmount: "Total Amount",
+    paid: "Paid",
+    remaining: "Remaining",
+    dueDate: "Due Date",
+    status: "Status",
+    actions: "Actions",
+    noDescription: "No description",
+    noDate: "No date",
+    owedToMeType: "Owed to me",
+    iOweType: "I owe",
+    paidStatus: "Paid",
+    overdueStatus: "Overdue",
+    pendingStatus: "Pending",
+    moreOptions: "More options",
+    recordPayment: "Record Payment",
+    paymentHistory: "Payment History",
+    editDebt: "Edit Debt",
+    deleteDebt: "Delete Debt",
+    loading: "Loading debts...",
+    noDebts: "No debts found",
+    noDebtsDescription: "Try changing your search or add a new debt.",
+    addNewDebt: "Add New Debt",
+    editDebtTitle: "Edit Debt",
+    debtDetails: "Enter the details of your debt.",
+    personName: "Person Name",
+    personPlaceholder: "Enter person's name",
+    description: "Description",
+    descriptionPlaceholder: "What is this debt for?",
+    debtType: "Debt Type",
+    moneyOwedToMe: "Money owed to me",
+    moneyIOwe: "Money I owe",
+    amount: "Amount",
+    amountPlaceholder: "0.00",
+    amountCannotBeLess: "Amount cannot be less than",
+    alreadyPaid: "already paid.",
+    cancel: "Cancel",
+    saving: "Saving...",
+    saveChanges: "Save Changes",
+    saveDebt: "Save Debt",
+    recordPaymentTitle: "Record Payment",
+    receivedFrom: "Record money received from",
+    paidTo: "Record money paid to",
+    remainingBalance: "Remaining Balance",
+    paymentAmount: "Payment Amount",
+    paymentAmountPlaceholder: "Enter payment amount",
+    paymentDate: "Payment Date",
+    noteOptional: "Note (Optional)",
+    paymentDetails: "Payment details",
+    validPayment: "Enter a valid payment amount.",
+    cannotExceed: "Payment cannot exceed",
+    confirmPayment: "Confirm Payment",
+    paymentRecorded: "Payment recorded",
+    noPayments: "No payments yet",
+    noPaymentsDescription: "Payment records will appear here.",
+    close: "Close",
+    deleteQuestion: "Delete Debt?",
+    deleteConfirmation: "Are you sure you want to delete the debt record for",
+    historyDeleted: "Its payment history will also be deleted.",
+    deleting: "Deleting...",
+    failedLoad: "Failed to load debts.",
+    failedSave: "Failed to save debt.",
+    failedPayment: "Failed to record payment.",
+    failedDelete: "Failed to delete debt.",
+    amountLessThanPaid: "Debt amount cannot be less than the amount already paid.",
+    debt: "Debt",
+  },
+  fa: {
+    financialManagement: "مدیریت مالی",
+    title: "مدیریت قرض‌ها",
+    subtitle: "پول‌هایی را که قرض دارید یا از دیگران طلب دارید، مدیریت کنید.",
+    addDebt: "افزودن قرض جدید",
+    owedToMe: "طلب من",
+    iOwe: "قرض من",
+    netDebt: "خالص قرض",
+    overdueDebts: "قرض‌های سررسیدشده",
+    moneyToReceive: "پولی که دیگران باید به شما بپردازند",
+    moneyToPay: "پولی که باید به دیگران بپردازید",
+    netPosition: "وضعیت خالص باقی‌مانده شما",
+    overdueDescription: "قرض‌های پرداخت‌نشده پس از تاریخ سررسید",
+    allDebts: "تمام قرض‌ها",
+    manageBalances: "قرض‌ها و مبالغ باقی‌مانده را مدیریت کنید.",
+    records: "مورد",
+    search: "جستجوی قرض‌ها...",
+    person: "شخص",
+    type: "نوع",
+    totalAmount: "مبلغ کل",
+    paid: "پرداخت‌شده",
+    remaining: "باقی‌مانده",
+    dueDate: "تاریخ سررسید",
+    status: "وضعیت",
+    actions: "عملیات",
+    noDescription: "بدون توضیحات",
+    noDate: "بدون تاریخ",
+    owedToMeType: "طلب من",
+    iOweType: "قرض من",
+    paidStatus: "تسویه‌شده",
+    overdueStatus: "سررسید گذشته",
+    pendingStatus: "در انتظار",
+    moreOptions: "گزینه‌های بیشتر",
+    recordPayment: "ثبت پرداخت",
+    paymentHistory: "تاریخچه پرداخت",
+    editDebt: "ویرایش قرض",
+    deleteDebt: "حذف قرض",
+    loading: "در حال بارگذاری قرض‌ها...",
+    noDebts: "قرضی پیدا نشد",
+    noDebtsDescription: "جستجوی خود را تغییر دهید یا قرض جدیدی اضافه کنید.",
+    addNewDebt: "افزودن قرض جدید",
+    editDebtTitle: "ویرایش قرض",
+    debtDetails: "جزئیات قرض را وارد کنید.",
+    personName: "نام شخص",
+    personPlaceholder: "نام شخص را وارد کنید",
+    description: "توضیحات",
+    descriptionPlaceholder: "این قرض بابت چیست؟",
+    debtType: "نوع قرض",
+    moneyOwedToMe: "پولی که از من طلب دارند",
+    moneyIOwe: "پولی که من قرض دارم",
+    amount: "مبلغ",
+    amountPlaceholder: "۰٫۰۰",
+    amountCannotBeLess: "مبلغ نمی‌تواند کمتر از",
+    alreadyPaid: "مبلغ پرداخت‌شده باشد.",
+    cancel: "لغو",
+    saving: "در حال ذخیره...",
+    saveChanges: "ذخیره تغییرات",
+    saveDebt: "ذخیره قرض",
+    recordPaymentTitle: "ثبت پرداخت",
+    receivedFrom: "ثبت پول دریافت‌شده از",
+    paidTo: "ثبت پول پرداخت‌شده به",
+    remainingBalance: "مبلغ باقی‌مانده",
+    paymentAmount: "مبلغ پرداخت",
+    paymentAmountPlaceholder: "مبلغ پرداخت را وارد کنید",
+    paymentDate: "تاریخ پرداخت",
+    noteOptional: "یادداشت (اختیاری)",
+    paymentDetails: "جزئیات پرداخت",
+    validPayment: "یک مبلغ معتبر وارد کنید.",
+    cannotExceed: "مبلغ پرداخت نمی‌تواند بیشتر از",
+    confirmPayment: "تأیید پرداخت",
+    paymentRecorded: "پرداخت ثبت‌شده",
+    noPayments: "هنوز پرداختی ثبت نشده است",
+    noPaymentsDescription: "سوابق پرداخت در اینجا نمایش داده می‌شوند.",
+    close: "بستن",
+    deleteQuestion: "حذف قرض؟",
+    deleteConfirmation: "آیا مطمئن هستید که می‌خواهید قرض مربوط به",
+    historyDeleted: "را حذف کنید؟ تاریخچه پرداخت آن نیز حذف خواهد شد.",
+    deleting: "در حال حذف...",
+    failedLoad: "بارگذاری قرض‌ها ناموفق بود.",
+    failedSave: "ذخیره قرض ناموفق بود.",
+    failedPayment: "ثبت پرداخت ناموفق بود.",
+    failedDelete: "حذف قرض ناموفق بود.",
+    amountLessThanPaid: "مبلغ قرض نمی‌تواند کمتر از مبلغ پرداخت‌شده باشد.",
+    debt: "قرض",
+  },
+  ps: {
+    financialManagement: "مالي مدیریت",
+    title: "د پورونو مدیریت",
+    subtitle: "هغه پیسې تعقیب کړئ چې تاسو یې پور یا له نورو څخه طلب لرئ.",
+    addDebt: "نوی پور اضافه کړئ",
+    owedToMe: "زما طلب",
+    iOwe: "زما پور",
+    netDebt: "خالص پور",
+    overdueDebts: "له نېټې تېر پورونه",
+    moneyToReceive: "هغه پیسې چې نور یې باید تاسو ته درکړي",
+    moneyToPay: "هغه پیسې چې تاسو یې باید نورو ته ورکړئ",
+    netPosition: "ستاسو پاتې خالص وضعیت",
+    overdueDescription: "ناورکړل شوي پورونه چې نېټه یې تېره شوې",
+    allDebts: "ټول پورونه",
+    manageBalances: "خپل پاتې پورونه او بیلانسونه مدیریت کړئ.",
+    records: "ریکارډونه",
+    search: "پورونه ولټوئ...",
+    person: "شخص",
+    type: "ډول",
+    totalAmount: "ټوله اندازه",
+    paid: "ورکړل شوي",
+    remaining: "پاتې",
+    dueDate: "د ورکړې نېټه",
+    status: "حالت",
+    actions: "کړنې",
+    noDescription: "تشریح نشته",
+    noDate: "نېټه نشته",
+    owedToMeType: "زما طلب",
+    iOweType: "زما پور",
+    paidStatus: "تادیه شوی",
+    overdueStatus: "له نېټې تېر",
+    pendingStatus: "پاتې",
+    moreOptions: "نور انتخابونه",
+    recordPayment: "د ورکړې ثبت",
+    paymentHistory: "د ورکړو تاریخچه",
+    editDebt: "پور سمول",
+    deleteDebt: "پور ړنګول",
+    loading: "پورونه بارېږي...",
+    noDebts: "پور ونه موندل شو",
+    noDebtsDescription: "خپل لټون بدل کړئ یا نوی پور اضافه کړئ.",
+    addNewDebt: "نوی پور اضافه کړئ",
+    editDebtTitle: "پور سمول",
+    debtDetails: "د خپل پور معلومات ولیکئ.",
+    personName: "د شخص نوم",
+    personPlaceholder: "د شخص نوم ولیکئ",
+    description: "تشریح",
+    descriptionPlaceholder: "دا پور د څه لپاره دی؟",
+    debtType: "د پور ډول",
+    moneyOwedToMe: "هغه پیسې چې له ما څخه یې پور اخیستی",
+    moneyIOwe: "هغه پیسې چې زه یې پور لرم",
+    amount: "اندازه",
+    amountPlaceholder: "۰٫۰۰",
+    amountCannotBeLess: "اندازه له دې څخه کمه کېدای نه شي:",
+    alreadyPaid: "تر اوسه ورکړل شوي.",
+    cancel: "لغوه",
+    saving: "خوندي کېږي...",
+    saveChanges: "بدلونونه خوندي کړئ",
+    saveDebt: "پور خوندي کړئ",
+    recordPaymentTitle: "د ورکړې ثبت",
+    receivedFrom: "له دې شخص څخه ترلاسه شوې پیسې ثبت کړئ:",
+    paidTo: "دې شخص ته ورکړل شوې پیسې ثبت کړئ:",
+    remainingBalance: "پاتې اندازه",
+    paymentAmount: "د ورکړې اندازه",
+    paymentAmountPlaceholder: "د ورکړې اندازه ولیکئ",
+    paymentDate: "د ورکړې نېټه",
+    noteOptional: "یادښت (اختیاري)",
+    paymentDetails: "د ورکړې جزئیات",
+    validPayment: "د ورکړې سمه اندازه ولیکئ.",
+    cannotExceed: "د ورکړې اندازه له دې څخه زیاته کېدای نه شي:",
+    confirmPayment: "ورکړه تایید کړئ",
+    paymentRecorded: "ثبت شوې ورکړه",
+    noPayments: "تر اوسه کومه ورکړه نشته",
+    noPaymentsDescription: "د ورکړو ریکارډونه به دلته ښکاره شي.",
+    close: "بندول",
+    deleteQuestion: "پور ړنګ کړئ؟",
+    deleteConfirmation: "ایا ډاډه یاست چې د دې شخص",
+    historyDeleted: "پور ړنګ کړئ؟ د ورکړو تاریخچه به یې هم ړنګه شي.",
+    deleting: "ړنګېږي...",
+    failedLoad: "د پورونو بارول ناکام شول.",
+    failedSave: "د پور خوندي کول ناکام شول.",
+    failedPayment: "د ورکړې ثبت ناکام شو.",
+    failedDelete: "د پور ړنګول ناکام شول.",
+    amountLessThanPaid: "د پور اندازه له ورکړل شوې اندازې څخه کمه کېدای نه شي.",
+    debt: "پور",
+  },
 };
 
 const formatDateInput = (value) => {
@@ -68,6 +327,10 @@ const getDebtList = (response) => {
 };
 
 function Debts({ currency = "AFN" }) {
+  const { language } = useLanguage();
+  const t = (key) => translations[language]?.[key] ?? translations.en[key];
+  const isRTL = language === "fa" || language === "ps";
+
   const [debts, setDebts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -96,7 +359,7 @@ function Debts({ currency = "AFN" }) {
       setDebts(debtList);
       return debtList;
     } catch (error) {
-      setPageError(error.message || "Failed to load debts.");
+      setPageError(error.message || t("failedLoad"));
       return null;
     } finally {
       setLoading(false);
@@ -130,6 +393,12 @@ function Debts({ currency = "AFN" }) {
     return "Pending";
   };
 
+  const getStatusLabel = (status) => {
+    if (status === "Paid") return t("paidStatus");
+    if (status === "Overdue") return t("overdueStatus");
+    return t("pendingStatus");
+  };
+
   const totalOwed = debts
     .filter((debt) => debt.type === "owed")
     .reduce((sum, debt) => sum + getRemaining(debt), 0);
@@ -141,8 +410,7 @@ function Debts({ currency = "AFN" }) {
   const overdueDebts = debts.filter(isOverdue).length;
 
   const filteredDebts = debts.filter((debt) => {
-    const matchesTab =
-      activeTab === "all" || debt.type === activeTab;
+    const matchesTab = activeTab === "all" || debt.type === activeTab;
 
     const matchesSearch =
       debt.person.toLowerCase().includes(search.toLowerCase()) ||
@@ -206,16 +474,12 @@ function Debts({ currency = "AFN" }) {
 
     const amount = Number(formData.amount);
 
-    if (
-      !formData.person.trim() ||
-      !Number.isFinite(amount) ||
-      amount <= 0
-    ) {
+    if (!formData.person.trim() || !Number.isFinite(amount) || amount <= 0) {
       return;
     }
 
     if (activeModal === "edit" && selectedDebt && amount < selectedDebt.paid) {
-      setPageError("Debt amount cannot be less than the amount already paid.");
+      setPageError(t("amountLessThanPaid"));
       return;
     }
 
@@ -241,7 +505,7 @@ function Debts({ currency = "AFN" }) {
       setActiveModal(null);
       setSelectedDebt(null);
     } catch (error) {
-      setPageError(error.message || "Failed to save debt.");
+      setPageError(error.message || t("failedSave"));
     } finally {
       setSaving(false);
     }
@@ -256,14 +520,12 @@ function Debts({ currency = "AFN" }) {
     const remaining = getRemaining(selectedDebt);
 
     if (!Number.isFinite(amount) || amount <= 0) {
-      setPaymentError("Enter a valid payment amount.");
+      setPaymentError(t("validPayment"));
       return;
     }
 
     if (amount > remaining) {
-      setPaymentError(
-        `Payment cannot exceed ${formatMoney(remaining)}.`
-      );
+      setPaymentError(`${t("cannotExceed")} ${formatMoney(remaining)}.`);
       return;
     }
 
@@ -281,7 +543,7 @@ function Debts({ currency = "AFN" }) {
       setActiveModal(null);
       setSelectedDebt(null);
     } catch (error) {
-      setPaymentError(error.message || "Failed to record payment.");
+      setPaymentError(error.message || t("failedPayment"));
     } finally {
       setSaving(false);
     }
@@ -300,7 +562,7 @@ function Debts({ currency = "AFN" }) {
       setActiveModal(null);
       setSelectedDebt(null);
     } catch (error) {
-      setPageError(error.message || "Failed to delete debt.");
+      setPageError(error.message || t("failedDelete"));
     } finally {
       setSaving(false);
     }
@@ -321,90 +583,88 @@ function Debts({ currency = "AFN" }) {
   };
 
   return (
-    <div className="debts-page">
+    <div className="debts-page" dir={isRTL ? "rtl" : "ltr"}>
       <div className="debts-heading">
         <div>
           <div className="debts-eyebrow">
             <HandCoins size={15} />
-            FINANCIAL MANAGEMENT
+            {t("financialManagement")}
           </div>
-          <h2>Debts Management</h2>
-          <p>Track money you owe and money owed to you.</p>
+          <h2>{t("title")}</h2>
+          <p>{t("subtitle")}</p>
         </div>
 
         <button className="add-button" onClick={openAddModal}>
           <Plus size={17} />
-          <span>Add New Debt</span>
+          <span>{t("addDebt")}</span>
         </button>
       </div>
 
-      {pageError && (
-        <div className="debt-form-error">{pageError}</div>
-      )}
+      {pageError && <div className="debt-form-error">{pageError}</div>}
 
       <div className="debts-overview">
         <div className="debt-stat-card">
           <div className="debt-stat-top">
-            <span>Owed to Me</span>
+            <span>{t("owedToMe")}</span>
             <div className="debt-stat-icon owed">
               <TrendingUp size={19} />
             </div>
           </div>
           <h3>{formatMoney(totalOwed)}</h3>
-          <p>Money people need to pay you</p>
+          <p>{t("moneyToReceive")}</p>
         </div>
 
         <div className="debt-stat-card">
           <div className="debt-stat-top">
-            <span>I Owe</span>
+            <span>{t("iOwe")}</span>
             <div className="debt-stat-icon owe">
               <TrendingDown size={19} />
             </div>
           </div>
           <h3>{formatMoney(totalOwe)}</h3>
-          <p>Money you need to pay others</p>
+          <p>{t("moneyToPay")}</p>
         </div>
 
         <div className="debt-stat-card">
           <div className="debt-stat-top">
-            <span>Net Debt</span>
+            <span>{t("netDebt")}</span>
             <div className="debt-stat-icon net">
               <HandCoins size={19} />
             </div>
           </div>
           <h3>{formatMoney(totalOwed - totalOwe)}</h3>
-          <p>Your remaining net position</p>
+          <p>{t("netPosition")}</p>
         </div>
 
         <div className="debt-stat-card">
           <div className="debt-stat-top">
-            <span>Overdue Debts</span>
+            <span>{t("overdueDebts")}</span>
             <div className="debt-stat-icon overdue">
               <AlertCircle size={19} />
             </div>
           </div>
           <h3>{overdueDebts}</h3>
-          <p>Unpaid debts past due date</p>
+          <p>{t("overdueDescription")}</p>
         </div>
       </div>
 
       <div className="debts-content">
         <div className="debts-section-header">
           <div>
-            <h3>All Debts</h3>
-            <p>Manage and monitor your outstanding balances.</p>
+            <h3>{t("allDebts")}</h3>
+            <p>{t("manageBalances")}</p>
           </div>
           <span className="debt-count">
-            {filteredDebts.length} Records
+            {filteredDebts.length} {t("records")}
           </span>
         </div>
 
         <div className="debts-toolbar">
           <div className="debts-tabs">
             {[
-              { id: "all", label: "All Debts" },
-              { id: "owed", label: "Owed to Me" },
-              { id: "owe", label: "I Owe" },
+              { id: "all", label: t("allDebts") },
+              { id: "owed", label: t("owedToMe") },
+              { id: "owe", label: t("iOwe") },
             ].map((tab) => (
               <button
                 key={tab.id}
@@ -420,7 +680,7 @@ function Debts({ currency = "AFN" }) {
             <Search size={17} />
             <input
               type="text"
-              placeholder="Search debts..."
+              placeholder={t("search")}
               value={search}
               onChange={(event) => setSearch(event.target.value)}
             />
@@ -431,14 +691,14 @@ function Debts({ currency = "AFN" }) {
           <table className="debts-table">
             <thead>
               <tr>
-                <th>Person</th>
-                <th>Type</th>
-                <th>Total Amount</th>
-                <th>Paid</th>
-                <th>Remaining</th>
-                <th>Due Date</th>
-                <th>Status</th>
-                <th>Actions</th>
+                <th>{t("person")}</th>
+                <th>{t("type")}</th>
+                <th>{t("totalAmount")}</th>
+                <th>{t("paid")}</th>
+                <th>{t("remaining")}</th>
+                <th>{t("dueDate")}</th>
+                <th>{t("status")}</th>
+                <th>{t("actions")}</th>
               </tr>
             </thead>
 
@@ -456,7 +716,7 @@ function Debts({ currency = "AFN" }) {
                         </div>
                         <div>
                           <strong>{debt.person}</strong>
-                          <span>{debt.description || "No description"}</span>
+                          <span>{debt.description || t("noDescription")}</span>
                         </div>
                       </div>
                     </td>
@@ -468,28 +728,26 @@ function Debts({ currency = "AFN" }) {
                         ) : (
                           <ArrowUpRight size={13} />
                         )}
-                        {debt.type === "owed" ? "Owed to me" : "I owe"}
+                        {debt.type === "owed"
+                          ? t("owedToMeType")
+                          : t("iOweType")}
                       </span>
                     </td>
 
                     <td>{formatMoney(debt.amount)}</td>
-                    <td className="debt-paid">
-                      {formatMoney(debt.paid)}
-                    </td>
-                    <td className="debt-remaining">
-                      {formatMoney(remaining)}
-                    </td>
+                    <td className="debt-paid">{formatMoney(debt.paid)}</td>
+                    <td className="debt-remaining">{formatMoney(remaining)}</td>
 
                     <td>
                       <span className="debt-date">
                         <CalendarDays size={14} />
-                        {debt.dueDate || "No date"}
+                        {debt.dueDate || t("noDate")}
                       </span>
                     </td>
 
                     <td>
                       <span className={`debt-status ${status.toLowerCase()}`}>
-                        {status}
+                        {getStatusLabel(status)}
                       </span>
                     </td>
 
@@ -497,7 +755,7 @@ function Debts({ currency = "AFN" }) {
                       <div className="debt-actions">
                         <button
                           className="debt-more-button"
-                          title="More options"
+                          title={t("moreOptions")}
                           onClick={() =>
                             setActiveMenu(
                               activeMenu === debt.id ? null : debt.id
@@ -512,18 +770,18 @@ function Debts({ currency = "AFN" }) {
                             {remaining > 0 && (
                               <button onClick={() => openPaymentModal(debt)}>
                                 <Wallet size={15} />
-                                Record Payment
+                                {t("recordPayment")}
                               </button>
                             )}
 
                             <button onClick={() => openHistoryModal(debt)}>
                               <History size={15} />
-                              Payment History
+                              {t("paymentHistory")}
                             </button>
 
                             <button onClick={() => openEditModal(debt)}>
                               <Pencil size={15} />
-                              Edit Debt
+                              {t("editDebt")}
                             </button>
 
                             <button
@@ -531,7 +789,7 @@ function Debts({ currency = "AFN" }) {
                               onClick={() => openDeleteModal(debt)}
                             >
                               <Trash2 size={15} />
-                              Delete Debt
+                              {t("deleteDebt")}
                             </button>
                           </div>
                         )}
@@ -545,21 +803,21 @@ function Debts({ currency = "AFN" }) {
 
           {loading && (
             <div className="debts-empty">
-              <span>Loading debts...</span>
+              <span>{t("loading")}</span>
             </div>
           )}
 
           {!loading && filteredDebts.length === 0 && (
             <div className="debts-empty">
               <HandCoins size={30} />
-              <strong>No debts found</strong>
-              <span>Try changing your search or add a new debt.</span>
+              <strong>{t("noDebts")}</strong>
+              <span>{t("noDebtsDescription")}</span>
             </div>
           )}
         </div>
       </div>
 
-      {activeModal === "add" || activeModal === "edit" ? (
+      {(activeModal === "add" || activeModal === "edit") && (
         <div className="modal-overlay" onClick={closeModal}>
           <div
             className="transaction-modal debt-modal"
@@ -568,9 +826,9 @@ function Debts({ currency = "AFN" }) {
             <div className="modal-header">
               <div>
                 <h2>
-                  {activeModal === "edit" ? "Edit Debt" : "Add New Debt"}
+                  {activeModal === "edit" ? t("editDebtTitle") : t("addNewDebt")}
                 </h2>
-                <p>Enter the details of your debt.</p>
+                <p>{t("debtDetails")}</p>
               </div>
               <button className="modal-close" onClick={closeModal}>
                 <X size={19} />
@@ -579,7 +837,7 @@ function Debts({ currency = "AFN" }) {
 
             <form onSubmit={handleDebtSubmit}>
               <div className="form-group">
-                <label>Person Name</label>
+                <label>{t("personName")}</label>
                 <input
                   required
                   maxLength={100}
@@ -587,38 +845,38 @@ function Debts({ currency = "AFN" }) {
                   onChange={(event) =>
                     updateForm("person", event.target.value)
                   }
-                  placeholder="Enter person's name"
+                  placeholder={t("personPlaceholder")}
                 />
               </div>
 
               <div className="form-group">
-                <label>Description</label>
+                <label>{t("description")}</label>
                 <input
                   maxLength={250}
                   value={formData.description}
                   onChange={(event) =>
                     updateForm("description", event.target.value)
                   }
-                  placeholder="What is this debt for?"
+                  placeholder={t("descriptionPlaceholder")}
                 />
               </div>
 
               <div className="form-group">
-                <label>Debt Type</label>
+                <label>{t("debtType")}</label>
                 <select
                   value={formData.type}
-                  onChange={(event) =>
-                    updateForm("type", event.target.value)
-                  }
+                  onChange={(event) => updateForm("type", event.target.value)}
                 >
-                  <option value="owed">Money owed to me</option>
-                  <option value="owe">Money I owe</option>
+                  <option value="owed">{t("moneyOwedToMe")}</option>
+                  <option value="owe">{t("moneyIOwe")}</option>
                 </select>
               </div>
 
               <div className="form-row">
                 <div className="form-group">
-                  <label>Amount ({currency})</label>
+                  <label>
+                    {t("amount")} ({currency})
+                  </label>
                   <input
                     required
                     type="number"
@@ -628,17 +886,18 @@ function Debts({ currency = "AFN" }) {
                     onChange={(event) =>
                       updateForm("amount", event.target.value)
                     }
-                    placeholder="0.00"
+                    placeholder={t("amountPlaceholder")}
                   />
                   {activeModal === "edit" && (
                     <small>
-                      Amount cannot be less than {formatMoney(selectedDebt.paid)} already paid.
+                      {t("amountCannotBeLess")}{" "}
+                      {formatMoney(selectedDebt.paid)} {t("alreadyPaid")}
                     </small>
                   )}
                 </div>
 
                 <div className="form-group">
-                  <label>Due Date</label>
+                  <label>{t("dueDate")}</label>
                   <input
                     type="date"
                     value={formData.dueDate}
@@ -656,20 +915,20 @@ function Debts({ currency = "AFN" }) {
                   onClick={closeModal}
                   disabled={saving}
                 >
-                  Cancel
+                  {t("cancel")}
                 </button>
                 <button type="submit" className="save-button" disabled={saving}>
                   {saving
-                    ? "Saving..."
+                    ? t("saving")
                     : activeModal === "edit"
-                      ? "Save Changes"
-                      : "Save Debt"}
+                      ? t("saveChanges")
+                      : t("saveDebt")}
                 </button>
               </div>
             </form>
           </div>
         </div>
-      ) : null}
+      )}
 
       {activeModal === "payment" && selectedDebt && (
         <div className="modal-overlay" onClick={closeModal}>
@@ -679,11 +938,11 @@ function Debts({ currency = "AFN" }) {
           >
             <div className="modal-header">
               <div>
-                <h2>Record Payment</h2>
+                <h2>{t("recordPaymentTitle")}</h2>
                 <p>
                   {selectedDebt.type === "owed"
-                    ? `Record money received from ${selectedDebt.person}.`
-                    : `Record money paid to ${selectedDebt.person}.`}
+                    ? `${t("receivedFrom")} ${selectedDebt.person}.`
+                    : `${t("paidTo")} ${selectedDebt.person}.`}
                 </p>
               </div>
               <button className="modal-close" onClick={closeModal}>
@@ -692,13 +951,15 @@ function Debts({ currency = "AFN" }) {
             </div>
 
             <div className="debt-payment-balance">
-              <span>Remaining Balance</span>
+              <span>{t("remainingBalance")}</span>
               <strong>{formatMoney(getRemaining(selectedDebt))}</strong>
             </div>
 
             <form onSubmit={handlePaymentSubmit}>
               <div className="form-group">
-                <label>Payment Amount ({currency})</label>
+                <label>
+                  {t("paymentAmount")} ({currency})
+                </label>
                 <input
                   required
                   autoFocus
@@ -711,12 +972,12 @@ function Debts({ currency = "AFN" }) {
                     updatePaymentForm("amount", event.target.value);
                     setPaymentError("");
                   }}
-                  placeholder="Enter payment amount"
+                  placeholder={t("paymentAmountPlaceholder")}
                 />
               </div>
 
               <div className="form-group">
-                <label>Payment Date</label>
+                <label>{t("paymentDate")}</label>
                 <input
                   required
                   type="date"
@@ -728,14 +989,14 @@ function Debts({ currency = "AFN" }) {
               </div>
 
               <div className="form-group">
-                <label>Note (Optional)</label>
+                <label>{t("noteOptional")}</label>
                 <input
                   maxLength={250}
                   value={paymentForm.note}
                   onChange={(event) =>
                     updatePaymentForm("note", event.target.value)
                   }
-                  placeholder="Payment details"
+                  placeholder={t("paymentDetails")}
                 />
               </div>
 
@@ -750,10 +1011,10 @@ function Debts({ currency = "AFN" }) {
                   onClick={closeModal}
                   disabled={saving}
                 >
-                  Cancel
+                  {t("cancel")}
                 </button>
                 <button type="submit" className="save-button" disabled={saving}>
-                  {saving ? "Saving..." : "Confirm Payment"}
+                  {saving ? t("saving") : t("confirmPayment")}
                 </button>
               </div>
             </form>
@@ -769,9 +1030,9 @@ function Debts({ currency = "AFN" }) {
           >
             <div className="modal-header">
               <div>
-                <h2>Payment History</h2>
+                <h2>{t("paymentHistory")}</h2>
                 <p>
-                  {selectedDebt.person} · {selectedDebt.description || "Debt"}
+                  {selectedDebt.person} · {selectedDebt.description || t("debt")}
                 </p>
               </div>
               <button className="modal-close" onClick={closeModal}>
@@ -781,15 +1042,15 @@ function Debts({ currency = "AFN" }) {
 
             <div className="debt-history-summary">
               <div>
-                <span>Total Amount</span>
+                <span>{t("totalAmount")}</span>
                 <strong>{formatMoney(selectedDebt.amount)}</strong>
               </div>
               <div>
-                <span>Total Paid</span>
+                <span>{t("paid")}</span>
                 <strong>{formatMoney(selectedDebt.paid)}</strong>
               </div>
               <div>
-                <span>Remaining</span>
+                <span>{t("remaining")}</span>
                 <strong>{formatMoney(getRemaining(selectedDebt))}</strong>
               </div>
             </div>
@@ -803,7 +1064,7 @@ function Debts({ currency = "AFN" }) {
                     </div>
                     <div className="debt-history-info">
                       <strong>{formatMoney(payment.amount)}</strong>
-                      <span>{payment.note || "Payment recorded"}</span>
+                      <span>{payment.note || t("paymentRecorded")}</span>
                     </div>
                     <time>{payment.date}</time>
                   </div>
@@ -811,15 +1072,15 @@ function Debts({ currency = "AFN" }) {
               ) : (
                 <div className="debt-history-empty">
                   <History size={28} />
-                  <strong>No payments yet</strong>
-                  <span>Payment records will appear here.</span>
+                  <strong>{t("noPayments")}</strong>
+                  <span>{t("noPaymentsDescription")}</span>
                 </div>
               )}
             </div>
 
             <div className="modal-actions">
               <button className="save-button" onClick={closeModal}>
-                Close
+                {t("close")}
               </button>
             </div>
           </div>
@@ -835,11 +1096,11 @@ function Debts({ currency = "AFN" }) {
             <div className="debt-delete-icon">
               <Trash2 size={23} />
             </div>
-            <h2>Delete Debt?</h2>
+            <h2>{t("deleteQuestion")}</h2>
             <p>
-              Are you sure you want to delete the debt record for{" "}
-              <strong>{selectedDebt.person}</strong>? Its payment history will
-              also be deleted.
+              {t("deleteConfirmation")}{" "}
+              <strong>{selectedDebt.person}</strong>?{" "}
+              {t("historyDeleted")}
             </p>
 
             <div className="modal-actions">
@@ -848,14 +1109,14 @@ function Debts({ currency = "AFN" }) {
                 onClick={closeModal}
                 disabled={saving}
               >
-                Cancel
+                {t("cancel")}
               </button>
               <button
                 className="debt-confirm-delete"
                 onClick={handleDelete}
                 disabled={saving}
               >
-                {saving ? "Deleting..." : "Delete Debt"}
+                {saving ? t("deleting") : t("deleteDebt")}
               </button>
             </div>
           </div>

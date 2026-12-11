@@ -2269,3 +2269,11 @@ body:has(.sidebar.sidebar-rtl) .main {
     margin-left: 0;
   }
 }
+
+.sidebar-profile-image {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+  border-radius: 50%;
+}

@@ -2277,3 +2277,34 @@ body:has(.sidebar.sidebar-rtl) .main {
   object-fit: cover;
   border-radius: 50%;
 }
+
+
+select {
+  color-scheme: dark;
+}
+
+select option {
+  background-color: #1c2330;
+  color: #f1f5f9;
+}
+
+select optgroup {
+  background-color: #1c2330;
+  color: #f1f5f9;
+}
+
+
+body.light-theme select {
+  color-scheme: light;
+}
+
+body.light-theme select option {
+  background-color: #ffffff;
+  color: #1e293b;
+}
+
+body.light-theme select optgroup {
+  background-color: #ffffff;
+  color: #1e293b;
+}
+

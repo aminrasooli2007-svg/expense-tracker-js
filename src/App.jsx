@@ -154,6 +154,17 @@ function App() {
     ]);
   };
 
+  const handleLanguageChange = (language) => {
+    if (!["en", "fa", "ps"].includes(language)) return;
+
+    setSettings((currentSettings) => ({
+      ...currentSettings,
+      language,
+    }));
+
+    setIsNotificationOpen(false);
+  };
+
   useEffect(() => {
     const checkAuth = async () => {
       try {
@@ -481,6 +492,7 @@ function App() {
                     isNotificationOpen={isNotificationOpen}
                     setIsNotificationOpen={setIsNotificationOpen}
                     onClearNotifications={clearNotifications}
+                    onLanguageChange={handleLanguageChange}
                   />
 
                   {isTransactionsLoading && (

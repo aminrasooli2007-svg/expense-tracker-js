@@ -1,7 +1,7 @@
 
-import { Bell, Plus } from "lucide-react";
-import NotificationPanel from "./NotificationPanel";
+import { Bell, Plus, Languages } from "lucide-react";
 import { useLanguage } from "../i18n/LanguageContext";
+import NotificationPanel from "./NotificationPanel";
 
 function Topbar({
   onAdd,
@@ -10,15 +10,16 @@ function Topbar({
   isNotificationOpen,
   setIsNotificationOpen,
   onClearNotifications,
+  onLanguageChange,
 }) {
   const { t, language } = useLanguage();
 
   const unreadCount = notifications.filter(
-    (notification) => !notification.read
+    (notification) => !notification.read,
   ).length;
 
-  const handleNotificationClick = () => {
-    setIsNotificationOpen(!isNotificationOpen);
+  const handleLanguageChange = (event) => {
+    onLanguageChange(event.target.value);
   };
 
   return (
@@ -26,23 +27,62 @@ function Topbar({
       className="topbar"
       dir={language === "en" ? "ltr" : "rtl"}
     >
-      <div>
+      <div className="topbar-heading">
         <p className="welcome">
-          {t("welcome")}, {name} 👋
+          {t("welcome")}, {name || "User"}
         </p>
-
         <h1>{t("dashboard")}</h1>
       </div>
 
       <div className="topbar-actions">
+        <div
+          className="language-switcher"
+          style={{
+            display: "flex",
+            alignItems: "center",
+            gap: "8px",
+            padding: "0 10px",
+            height: "40px",
+            border: "1px solid var(--border)",
+            borderRadius: "10px",
+            background: "var(--card)",
+          }}
+        >
+          <Languages size={18} />
+
+          <select
+            value={language}
+            onChange={handleLanguageChange}
+            aria-label="Select application language"
+            title="Change language"
+            style={{
+              border: "none",
+              outline: "none",
+              background: "transparent",
+              color: "inherit",
+              fontSize: "13px",
+              fontWeight: "600",
+              cursor: "pointer",
+              minWidth: "85px",
+            }}
+          >
+            <option value="en">English</option>
+            <option value="fa">فارسی</option>
+            <option value="ps">پښتو</option>
+          </select>
+        </div>
+
         <div className="notification-wrapper">
           <button
+            type="button"
             className="icon-button"
-            onClick={handleNotificationClick}
-            title={t("notifications")}
+            onClick={() =>
+              setIsNotificationOpen((current) => !current)
+            }
             aria-label={t("notifications")}
+            title={t("notifications")}
           >
-            <Bell size={19} />
+            <Bell size={20} />
 
             {unreadCount > 0 && (
               <span className="notification-badge">
@@ -60,7 +100,11 @@ function Topbar({
           )}
         </div>
 
-        <button className="add-button" onClick={onAdd}>
+        <button
+          type="button"
+          className="add-button"
+          onClick={onAdd}
+        >
           <Plus size={18} />
           <span>{t("addTransaction")}</span>
         </button>

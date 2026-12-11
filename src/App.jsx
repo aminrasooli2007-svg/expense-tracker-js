@@ -468,6 +468,7 @@ function App() {
                   activePage={activePage}
                   setActivePage={setActivePage}
                   name={settings.name}
+                  profileImage={settings.profileImage}
                   onLogout={handleLogout}
                   language={currentLanguage}
                 />
@@ -561,6 +562,7 @@ function App() {
                     <Settings
                       settings={settings}
                       setSettings={setSettings}
+                      onNotify={showNotification}
                     />
                   )}
                 </main>

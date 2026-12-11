@@ -2,14 +2,15 @@
 import {
   LayoutDashboard,
   ArrowLeftRight,
-  ChartPie,
-  Settings,
-  Wallet,
-  LogOut,
+  Tags,
   Target,
-  ChartNoAxesCombined,
   HandCoins,
+  BarChart3,
+  Settings as SettingsIcon,
+  LogOut,
+  Wallet,
 } from "lucide-react";
+import { useLanguage } from "../i18n/LanguageContext";
 
 function Sidebar({
   activePage,
@@ -17,121 +18,129 @@ function Sidebar({
   name,
   onLogout,
   language = "en",
+  profileImage = "",
 }) {
-  const translations = {
-    en: {
-      mainMenu: "MAIN MENU",
-      dashboard: "Dashboard",
-      transactions: "Transactions",
-      categories: "Categories",
-      budgets: "Budgets",
-      debts: "Debts",
-      reports: "Reports & Analytics",
-      settings: "SETTINGS",
-      personalAccount: "Personal Account",
-      logout: "Logout",
-    },
-    fa: {
-      mainMenu: "منوی اصلی",
-      dashboard: "داشبورد",
-      transactions: "تراکنش‌ها",
-      categories: "دسته‌بندی‌ها",
-      budgets: "بودجه‌بندی",
-      debts: "قرض‌ها",
-      reports: "گزارش‌ها و تحلیل‌ها",
-      settings: "تنظیمات",
-      personalAccount: "حساب شخصی",
-      logout: "خروج",
-    },
-    ps: {
-      mainMenu: "اصلي مېنو",
-      dashboard: "ډشبورډ",
-      transactions: "راکړې ورکړې",
-      categories: "کټګورۍ",
-      budgets: "بودیجه",
-      debts: "پورونه",
-      reports: "راپورونه او شننې",
-      settings: "تنظیمات",
-      personalAccount: "شخصي حساب",
-      logout: "وتل",
-    },
-  };
-
-  const t = translations[language] || translations.en;
-  const isRTL = language === "fa" || language === "ps";
-
-  const navigationItems = [
-    { id: "dashboard", label: t.dashboard, icon: LayoutDashboard },
-    { id: "transactions", label: t.transactions, icon: ArrowLeftRight },
-    { id: "categories", label: t.categories, icon: ChartPie },
-    { id: "budgets", label: t.budgets, icon: Target },
-    { id: "debts", label: t.debts, icon: HandCoins },
-    { id: "reports", label: t.reports, icon: ChartNoAxesCombined },
-  ];
+  const { t } = useLanguage();
 
   const initials = name
     ? name
+        .trim()
         .split(" ")
         .filter(Boolean)
         .slice(0, 2)
-        .map((word) => word[0])
+        .map((part) => part[0])
         .join("")
         .toUpperCase()
     : "AR";
 
+  const navigationItems = [
+    {
+      id: "dashboard",
+      label: t("dashboard"),
+      icon: LayoutDashboard,
+    },
+    {
+      id: "transactions",
+      label: t("transactions"),
+      icon: ArrowLeftRight,
+    },
+    {
+      id: "categories",
+      label: t("categories"),
+      icon: Tags,
+    },
+    {
+      id: "budgets",
+      label: t("budgets"),
+      icon: Target,
+    },
+    {
+      id: "debts",
+      label: t("debts"),
+      icon: HandCoins,
+    },
+    {
+      id: "reports",
+      label: t("reports"),
+      icon: BarChart3,
+    },
+  ];
+
   return (
-    <aside className={`sidebar ${isRTL ? "sidebar-rtl" : "sidebar-ltr"}`} dir={isRTL ? "rtl" : "ltr"}>
+    <aside
+      className={`sidebar ${
+        language === "en" ? "sidebar-ltr" : "sidebar-rtl"
+      }`}
+      dir={language === "en" ? "ltr" : "rtl"}
+    >
       <div className="logo">
         <div className="logo-icon">
-          <Wallet size={21} />
+          <Wallet size={22} />
         </div>
         <span>ExpenseFlow</span>
       </div>
 
       <nav className="nav">
-        <p className="nav-title">{t.mainMenu}</p>
+        <p className="nav-title">{t("dashboard")}</p>
 
         {navigationItems.map((item) => {
           const Icon = item.icon;
 
           return (
             <button
+              type="button"
               key={item.id}
-              className={`nav-item ${activePage === item.id ? "active" : ""}`}
+              className={`nav-item ${
+                activePage === item.id ? "active" : ""
+              }`}
               onClick={() => setActivePage(item.id)}
             >
-              <Icon size={18} />
+              <Icon size={19} />
               <span>{item.label}</span>
             </button>
           );
         })}
 
-        <p className="nav-title settings-title">{t.settings}</p>
+        <p className="nav-title settings-title">{t("preferences") || t("settings")}</p>
 
         <button
-          className={`nav-item ${activePage === "settings" ? "active" : ""}`}
+          type="button"
+          className={`nav-item ${
+            activePage === "settings" ? "active" : ""
+          }`}
           onClick={() => setActivePage("settings")}
         >
-          <Settings size={18} />
-          <span>{t.settings}</span>
+          <SettingsIcon size={19} />
+          <span>{t("settings")}</span>
         </button>
       </nav>
 
       <div className="profile">
-        <div className="profile-avatar">{initials}</div>
+        <div className="profile-avatar">
+          {profileImage ? (
+            <img
+              src={profileImage}
+              alt="Profile"
+              className="sidebar-profile-image"
+            />
+          ) : (
+            initials
+          )}
+        </div>
 
         <div className="profile-info">
           <strong>{name || "User"}</strong>
-          <span>{t.personalAccount}</span>
+          <span>Personal Account</span>
         </div>
 
         <button
+          type="button"
           className="logout-button"
           onClick={onLogout}
-          title={t.logout}
-          aria-label={t.logout}
+          title={t("logout")}
+          aria-label={t("logout")}
         >
-          <LogOut size={17} />
+          <LogOut size={18} />
         </button>
       </div>
     </aside>
